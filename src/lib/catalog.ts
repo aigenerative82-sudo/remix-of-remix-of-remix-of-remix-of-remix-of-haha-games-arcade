@@ -7,6 +7,7 @@ export function catalogPageQueryOptions(collection: string, page = 1) {
     queryKey: ["catalog", "page", collection, page],
     queryFn: () => getCatalogPageFn({ data: { collection, page } }),
     staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 30_000,
   });
 }
 
@@ -23,5 +24,6 @@ export function gamePageQueryOptions(slug: string) {
     queryKey: ["catalog", "game", slug],
     queryFn: () => getGamePageFn({ data: { slug } }),
     staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 30_000,
   });
 }

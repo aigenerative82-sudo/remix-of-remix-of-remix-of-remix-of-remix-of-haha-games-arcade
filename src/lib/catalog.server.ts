@@ -1,10 +1,8 @@
 import { getRequest } from "@tanstack/react-start/server";
 
-import { PLAYABLE_GAMES } from "./games";
 import {
   categoryCollection,
   gameShardKey,
-  toCatalogSummary,
   type CatalogManifest,
   type CatalogPage,
   type GamePageData,
@@ -35,16 +33,20 @@ export async function readGamePage(slug: string): Promise<GamePageData> {
     readStaticJson<Record<string, Game>>(`/data/games/${gameShardKey(slug)}.json`),
   ]);
   const game = shard?.[slug] ?? null;
-  const curatedRelated = PLAYABLE_GAMES.filter((item) => item.slug !== slug)
-    .slice(0, 6)
-    .map(toCatalogSummary);
-
-  if (!game) return { game: null, related: curatedRelated, total: manifest.total };
+  if (!game) {
+    const page = await readCatalogPage("all", 2);
+    return { game: null, related: (page?.items ?? []).slice(0, 6), total: manifest.total };
+  }
 
   const categoryPage = await readCatalogPage(categoryCollection(game.category), 1);
-  const related = (categoryPage?.items ?? []).filter((item) => item.slug !== slug).slice(0, 6);
+  const feedPage = categoryPage && categoryPage.totalPages > 1
+    ? await readCatalogPage(categoryCollection(game.category), 2)
+    : null;
+  const related = [...(feedPage?.items ?? []), ...(categoryPage?.items ?? [])]
+    .filter((item, index, items) => item.slug !== slug && items.findIndex((other) => other.slug === item.slug) === index)
+    .slice(0, 6);
   if (related.length < 6) {
-    const firstPage = await readCatalogPage("all", 1);
+    const firstPage = await readCatalogPage("all", 2);
     for (const item of firstPage?.items ?? []) {
       if (item.slug !== slug && !related.some((existing) => existing.slug === item.slug)) {
         related.push(item);

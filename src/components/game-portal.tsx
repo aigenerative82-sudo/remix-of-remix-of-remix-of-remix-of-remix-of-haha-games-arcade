@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Gamepad2,
@@ -35,6 +35,7 @@ type WorkerResponse = {
 };
 
 export function GamePortal({ collection, title, description, searchQuery, onSearchChange }: GamePortalProps) {
+  const hydrated = useHydrated();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: initialPage } = useSuspenseQuery(catalogPageQueryOptions(collection, 1));
@@ -85,6 +86,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
   const normalizedQuery = searchQuery.trim();
   useEffect(() => {
     if (!normalizedQuery) {
+      requestRef.current += 1;
       setSearchItems([]);
       setSearchError("");
       setSearching(false);
@@ -141,6 +143,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="site-navigation"
+          disabled={!hydrated}
           onClick={() => setMenuOpen((open) => !open)}
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -153,6 +156,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
           <span className="portal-visually-hidden">Search all games</span>
           <input
             type="search"
+            disabled={!hydrated}
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={`Search ${manifest.total.toLocaleString()} games…`}
@@ -170,6 +174,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
           type="button"
           className="portal-icon-button"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          disabled={!hydrated}
           onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
         >
           {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
@@ -203,8 +208,8 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
         <section className="portal-intro">
           <p className="portal-eyebrow">Free online games · No sign-up</p>
           <h1>{normalizedQuery ? `Search results for “${normalizedQuery}”` : title}</h1>
-          <p>{normalizedQuery ? "Matching titles and categories from the complete playable catalog." : description}</p>
-          <span>{normalizedQuery ? `${displayedItems.length} shown` : `${initialPage.total.toLocaleString()} playable titles`}</span>
+          <p>{normalizedQuery ? "Matching titles and categories from the complete catalog." : description}</p>
+          <span>{normalizedQuery ? `${displayedItems.length} shown (up to 60 matches)` : `${initialPage.total.toLocaleString("en-US")} catalog titles`}</span>
         </section>
 
         <div className="portal-results-status" role="status" aria-live="polite">

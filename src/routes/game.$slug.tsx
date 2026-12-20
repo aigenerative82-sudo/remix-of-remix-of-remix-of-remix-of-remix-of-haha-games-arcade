@@ -21,13 +21,16 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { getGame, getRelatedGames, PLAYABLE_GAMES, type Game } from "../lib/games";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { gamePageQueryOptions } from "../lib/catalog";
+import type { Game } from "../lib/games";
+import type { CatalogGameSummary } from "../lib/catalog-shared";
 import "../styles/pages/player.css";
 
 export const Route = createFileRoute("/game/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ context, params }) => {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(params.slug)) throw notFound();
-    return { game: getGame(params.slug) };
+    return context.queryClient.ensureQueryData(gamePageQueryOptions(params.slug));
   },
   head: ({ loaderData }) => {
     const game = loaderData?.game;
@@ -53,11 +56,13 @@ export const Route = createFileRoute("/game/$slug")({
 });
 
 function GameRoute() {
-  const { game } = Route.useLoaderData();
-  return <GamePage key={game.slug} game={game} />;
+  const { slug } = Route.useParams();
+  const { data: { game, related, total } } = useSuspenseQuery(gamePageQueryOptions(slug));
+  if (!game) return <main className="game-player-missing"><h1>Game not in the catalog</h1><p>No exact playable source was found for this title. We won’t substitute another game.</p><Link to="/">Browse all games</Link>{related.map((item) => <Link key={item.slug} to="/game/$slug" params={{ slug: item.slug }}>{item.title}</Link>)}</main>;
+  return <GamePage key={game.slug} game={game} related={related} total={total} />;
 }
 
-function GamePage({ game }: { game: Game }) {
+function GamePage({ game, related, total }: { game: Game; related: CatalogGameSummary[]; total: number }) {
   const navigate = useNavigate();
   const playerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -69,7 +74,6 @@ function GamePage({ game }: { game: Game }) {
 
   useEffect(() => setReady(true), []);
 
-  const related = getRelatedGames(game.slug);
   const playable = Boolean(game.embedUrl && game.provider);
 
   const startGame = () => {
@@ -91,7 +95,8 @@ function GamePage({ game }: { game: Game }) {
 
   const fullscreen = async () => {
     try {
-      await playerRef.current?.requestFullscreen();
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await playerRef.current?.requestFullscreen();
     } catch {
       setNotice("Fullscreen is not available in this browser. You can still play in the frame above.");
     }
@@ -108,7 +113,7 @@ function GamePage({ game }: { game: Game }) {
   };
 
   const playRandom = () => {
-    const choices = PLAYABLE_GAMES.filter((item) => item.slug !== game.slug);
+    const choices = related.filter((item) => item.slug !== game.slug);
     const next = choices[Math.floor(Math.random() * choices.length)];
     if (next) void navigate({ to: "/game/$slug", params: { slug: next.slug } });
   };
@@ -120,7 +125,7 @@ function GamePage({ game }: { game: Game }) {
           <img src="/site-assets/326de6485b73d089-a31e0defc0e14d369de826f2f7740193.png" alt="HahaGames" width="99" height="48" fetchPriority="high" />
         </Link>
         <span className="game-player-header-copy">Free online games. No downloads.</span>
-        <span className="game-player-count"><Sparkles size={15} /> {PLAYABLE_GAMES.length} playable titles</span>
+        <span className="game-player-count"><Sparkles size={15} /> {total.toLocaleString("en-US")} catalog games</span>
       </header>
 
       <aside className="game-player-sidebar" aria-label="Main navigation">
@@ -142,6 +147,7 @@ function GamePage({ game }: { game: Game }) {
         </div>
 
         <section className="game-player-stage" ref={playerRef} aria-label={`${game.title} player`}>
+          <button type="button" className="game-player-exit-fullscreen" onClick={() => void fullscreen()}>Exit fullscreen</button>
           {frameUrl ? (
             <>
               {!frameLoaded && <div className="game-player-loading" role="status"><RefreshCw className="game-player-spin" size={28} /><span>Loading {game.title}…</span></div>}
@@ -150,9 +156,10 @@ function GamePage({ game }: { game: Game }) {
                 src={frameUrl}
                 title={`${game.title} game`}
                 className="game-player-frame"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-orientation-lock"
                 allow="fullscreen; autoplay; accelerometer; gyroscope; gamepad; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
                 allowFullScreen
-                onLoad={() => setFrameLoaded(true)}
+                onLoad={() => { setFrameLoaded(true); setNotice("Game frame loaded. If the provider shows an error, choose another title below."); }}
               />
             </>
           ) : (
@@ -169,7 +176,7 @@ function GamePage({ game }: { game: Game }) {
                     <button type="button" className="game-player-play" onClick={startGame} disabled={!ready}>
                       <Gamepad2 size={24} /> {ready ? "Play game" : "Preparing player…"}
                     </button>
-                    <p>No download or account needed. The game opens right here.</p>
+                    <p>No account needed. Provider availability varies by game.</p>
                   </>
                 ) : (
                   <>
@@ -188,11 +195,12 @@ function GamePage({ game }: { game: Game }) {
           <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={18} /> : <Copy size={18} />}{copied ? "Copied" : "Copy link"}</button>
         </div>
         <p className="game-player-notice" role="status" aria-live="polite">{notice}</p>
+        {game.provider === "GameDistribution" && <p className="game-player-notice">This provider may restrict playback on unregistered sites. If it shows “not available here,” choose another game below; we cannot remove that restriction.</p>}
 
         <section className="game-player-details" aria-labelledby="about-game">
           <div>
             <h2 id="about-game">About this game</h2>
-            <p>{playable ? `Play ${game.title} directly in your browser. Your game is supplied by ${game.provider} and runs inside this page.` : `${game.title} is listed on HahaGames, but its exact playable source has not been connected yet.`}</p>
+            <p>{game.description || (playable ? `This game is supplied by ${game.provider} and loads within this page. Availability depends on the provider.` : `No exact playable source has been connected for this title.`)}</p>
           </div>
           <dl>
             <div><dt>Category</dt><dd>{game.category}</dd></div>
