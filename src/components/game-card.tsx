@@ -18,7 +18,7 @@ export function GameCard({ game, index }: { game: CatalogGameSummary; index: num
       <div className="portal-game-card-image">
         {showImage ? (
           <img
-            src={game.thumbnail}
+            src={game.thumbnail ?? undefined}
             alt={game.title}
             width={512}
             height={384}

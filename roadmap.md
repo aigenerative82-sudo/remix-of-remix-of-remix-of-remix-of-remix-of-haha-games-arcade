@@ -13,7 +13,7 @@
 
 # Full JSON game catalog
 
-- [ ] Build the complete de-duplicated public-feed catalog and split it into lightweight browse, search, and game-detail shards.
+- [x] Build the complete de-duplicated public-feed catalog and split it into lightweight browse, search, and game-detail shards (39,189 games, 399 detail shards).
 - [ ] Replace hardcoded homepage and seasonal cards with JSON-driven, progressively rendered grids and full-catalog search.
 - [ ] Connect player pages and recommendations to the shards while preserving verified exact-title embeds and honest fallbacks.
 - [ ] Add catalog tests and verify search, navigation, controls, playback, and layouts on desktop and phone.
