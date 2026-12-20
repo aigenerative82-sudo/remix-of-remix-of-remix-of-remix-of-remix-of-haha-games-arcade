@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as TagsChristmasRouteImport } from './routes/tags.christmas'
+import { Route as TagsWinterRouteImport } from './routes/tags.winter'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TagsChristmasRoute = TagsChristmasRouteImport.update({
+  id: '/tags/christmas',
+  path: '/tags/christmas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TagsWinterRoute = TagsWinterRouteImport.update({
+  id: '/tags/winter',
+  path: '/tags/winter',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/history': typeof HistoryRoute
+  '/tags/christmas': typeof TagsChristmasRoute
+  '/tags/winter': typeof TagsWinterRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/history': typeof HistoryRoute
+  '/tags/christmas': typeof TagsChristmasRoute
+  '/tags/winter': typeof TagsWinterRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/history': typeof HistoryRoute
+  '/tags/christmas': typeof TagsChristmasRoute
+  '/tags/winter': typeof TagsWinterRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/history' | '/tags/christmas' | '/tags/winter'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/history' | '/tags/christmas' | '/tags/winter'
+  id: '__root__' | '/' | '/history' | '/tags/christmas' | '/tags/winter'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HistoryRoute: typeof HistoryRoute
+  TagsChristmasRoute: typeof TagsChristmasRoute
+  TagsWinterRoute: typeof TagsWinterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tags/christmas': {
+      id: '/tags/christmas'
+      path: '/tags/christmas'
+      fullPath: '/tags/christmas'
+      preLoaderRoute: typeof TagsChristmasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tags/winter': {
+      id: '/tags/winter'
+      path: '/tags/winter'
+      fullPath: '/tags/winter'
+      preLoaderRoute: typeof TagsWinterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HistoryRoute: HistoryRoute,
+  TagsChristmasRoute: TagsChristmasRoute,
+  TagsWinterRoute: TagsWinterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
