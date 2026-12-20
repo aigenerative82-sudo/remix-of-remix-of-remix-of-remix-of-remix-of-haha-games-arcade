@@ -10,33 +10,76 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GameAlgerianSolitaireRouteImport } from './routes/game_.algerian-solitaire'
+import { Route as GameColorBouncingBallsRouteImport } from './routes/game_.color-bouncing-balls'
+import { Route as GameRadicalRappellingRouteImport } from './routes/game_.radical-rappelling'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GameAlgerianSolitaireRoute = GameAlgerianSolitaireRouteImport.update({
+  id: '/game_/algerian-solitaire',
+  path: '/game/algerian-solitaire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameColorBouncingBallsRoute = GameColorBouncingBallsRouteImport.update({
+  id: '/game_/color-bouncing-balls',
+  path: '/game/color-bouncing-balls',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameRadicalRappellingRoute = GameRadicalRappellingRouteImport.update({
+  id: '/game_/radical-rappelling',
+  path: '/game/radical-rappelling',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/game/algerian-solitaire': typeof GameAlgerianSolitaireRoute
+  '/game/color-bouncing-balls': typeof GameColorBouncingBallsRoute
+  '/game/radical-rappelling': typeof GameRadicalRappellingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/game/algerian-solitaire': typeof GameAlgerianSolitaireRoute
+  '/game/color-bouncing-balls': typeof GameColorBouncingBallsRoute
+  '/game/radical-rappelling': typeof GameRadicalRappellingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/game_/algerian-solitaire': typeof GameAlgerianSolitaireRoute
+  '/game_/color-bouncing-balls': typeof GameColorBouncingBallsRoute
+  '/game_/radical-rappelling': typeof GameRadicalRappellingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/game/algerian-solitaire'
+    | '/game/color-bouncing-balls'
+    | '/game/radical-rappelling'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/game/algerian-solitaire'
+    | '/game/color-bouncing-balls'
+    | '/game/radical-rappelling'
+  id:
+    | '__root__'
+    | '/'
+    | '/game_/algerian-solitaire'
+    | '/game_/color-bouncing-balls'
+    | '/game_/radical-rappelling'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GameAlgerianSolitaireRoute: typeof GameAlgerianSolitaireRoute
+  GameColorBouncingBallsRoute: typeof GameColorBouncingBallsRoute
+  GameRadicalRappellingRoute: typeof GameRadicalRappellingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +91,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/game_/algerian-solitaire': {
+      id: '/game_/algerian-solitaire'
+      path: '/game/algerian-solitaire'
+      fullPath: '/game/algerian-solitaire'
+      preLoaderRoute: typeof GameAlgerianSolitaireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game_/color-bouncing-balls': {
+      id: '/game_/color-bouncing-balls'
+      path: '/game/color-bouncing-balls'
+      fullPath: '/game/color-bouncing-balls'
+      preLoaderRoute: typeof GameColorBouncingBallsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game_/radical-rappelling': {
+      id: '/game_/radical-rappelling'
+      path: '/game/radical-rappelling'
+      fullPath: '/game/radical-rappelling'
+      preLoaderRoute: typeof GameRadicalRappellingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GameAlgerianSolitaireRoute: GameAlgerianSolitaireRoute,
+  GameColorBouncingBallsRoute: GameColorBouncingBallsRoute,
+  GameRadicalRappellingRoute: GameRadicalRappellingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
