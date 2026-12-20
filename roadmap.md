@@ -10,3 +10,10 @@
 - [x] Match existing cards to official exact-title distribution embeds without accounts.
 - [x] Add a universal `/game/$slug` page with play, replay, fullscreen, sharing, and related games.
 - [ ] Verify card navigation and real provider playback on desktop and phone; keep unconnected games on an honest fallback.
+
+# Full JSON game catalog
+
+- [ ] Build the complete de-duplicated public-feed catalog and split it into lightweight browse, search, and game-detail shards.
+- [ ] Replace hardcoded homepage and seasonal cards with JSON-driven, progressively rendered grids and full-catalog search.
+- [ ] Connect player pages and recommendations to the shards while preserving verified exact-title embeds and honest fallbacks.
+- [ ] Add catalog tests and verify search, navigation, controls, playback, and layouts on desktop and phone.

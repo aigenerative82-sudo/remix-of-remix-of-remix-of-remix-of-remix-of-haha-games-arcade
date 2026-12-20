@@ -1,4 +1,4 @@
-export type GameProvider = "GameDistribution" | "Playgama";
+export type GameProvider = "GameDistribution" | "Playgama" | "GameMonetize";
 
 export type Game = {
   slug: string;
@@ -10,6 +10,8 @@ export type Game = {
   instructions: string;
   devices: string;
   orientation: string;
+  description?: string;
+  tags?: string[];
 };
 
 // Every embed below comes from the provider's public game page and represents

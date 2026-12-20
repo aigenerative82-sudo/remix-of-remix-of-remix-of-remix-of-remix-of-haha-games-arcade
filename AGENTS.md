@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game catalog data
+- `scripts/build-game-catalog.ts` refreshes generated JSON under `public/data/`; app code reads browse pages and detail shards on demand instead of importing the full catalog, keeping memory and transfer sizes bounded as the catalog grows.
