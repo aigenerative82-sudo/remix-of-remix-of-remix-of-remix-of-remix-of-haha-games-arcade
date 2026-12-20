@@ -4893,15 +4893,16 @@ function Index() {
       <div className="fc-ccpa-root [direction:ltr]!">
         <div className="fc-dialog-container">
           <div className="fc-dns-dialog">
-            <button className="fc-dns-link" role="button" aria-label="Do Not Sell or Share My Personal Information" tabIndex={0}>
+            <button ref={privacyTriggerRef} className="fc-dns-link" role="button" aria-label="Do Not Sell or Share My Personal Information" aria-expanded={privacyOpen} aria-controls="privacy-dialog" onClick={() => setPrivacyOpen(true)} tabIndex={0}>
               <div className="fc-button-background" />
               <p>Do Not Sell or Share My Personal Information</p>
             </button>
           </div>
-          <div className="fc-confirmation-dialog" style={{ display: "none" }}>
+          {privacyOpen && (
+            <div className="fc-confirmation-dialog">
             <div className="fc-dialog-overlay" />
             <div className="fc-confirmation-dialog-container">
-              <div className="fc-confirmation-dialog-content" role="dialog" aria-label="Opt out of the sale or sharing of personal information" tabIndex={0}>
+              <div id="privacy-dialog" ref={privacyDialogRef} className="fc-confirmation-dialog-content" role="dialog" aria-modal="true" aria-label="Opt out of the sale or sharing of personal information" tabIndex={0}>
                 <div className="fc-dialog-header">
                   <div className="fc-header-image-container">
                     <img className="fc-header-image" alt="Opt out of the sale or sharing of personal information" src="/site-assets/e52878ee6b734027.png" />
@@ -4912,11 +4913,11 @@ function Index() {
                   <p>We won't sell or share your personal information to inform the ads you see. You may still see interest-based ads if your information is sold or shared by other companies or was sold or shared previously.</p>
                 </div>
                 <div className="fc-footer-buttons">
-                  <button className="fc-cta-button fc-cta-close" role="button" aria-label="Dismiss" tabIndex={0}>
+                  <button className="fc-cta-button fc-cta-close" role="button" aria-label="Dismiss" onClick={() => setPrivacyOpen(false)} tabIndex={0}>
                     <div className="fc-button-background" />
                     <p className="fc-button-label">Dismiss</p>
                   </button>
-                  <button className="fc-cta-button fc-cta-opt-out" role="button" aria-label="Opt out" tabIndex={0}>
+                  <button className="fc-cta-button fc-cta-opt-out" role="button" aria-label="Opt out" onClick={optOut} tabIndex={0}>
                     <div className="fc-button-background" />
                     <p className="fc-button-label">Opt out</p>
                   </button>
