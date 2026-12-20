@@ -4,7 +4,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import capturedCSS from "../styles/pages/game.algerian-solitaire.css?raw";
 
-export const Route = createFileRoute("/game_/algerian-solitaire")({
+export const Route = createFileRoute("/tags/winter")({
   head: () => ({ meta: [{ title: "Algerian Solitaire 🃏 Play Online for Free on HahaGames" }] }),
   staticData: { importedDocument: { html: { "dir": "ltr", "lang": "en" }, body: { "className": "wgd", "data-site-import-popup-incomplete": "document-menu-ownership" } } },
   component: Index,
