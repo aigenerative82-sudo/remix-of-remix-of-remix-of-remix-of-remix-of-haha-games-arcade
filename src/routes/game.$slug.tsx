@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  createFileRoute,
+  ErrorComponentProps,
+  Link,
+  notFound,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Expand,
+  Gamepad2,
+  History,
+  Home,
+  RefreshCw,
+  Shuffle,
+  Snowflake,
+  Sparkles,
+} from "lucide-react";
+
+import { getGame, getRelatedGames, PLAYABLE_GAMES, type Game } from "../lib/games";
+import "../styles/pages/player.css";
+
+export const Route = createFileRoute("/game/$slug")({
+  loader: ({ params }) => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(params.slug)) throw notFound();
+    return { game: getGame(params.slug) };
+  },
+  head: ({ loaderData }) => {
+    const game = loaderData?.game;
+    const title = game ? `${game.title} — Play Online | HahaGames` : "Game — HahaGames";
+    const description = game?.embedUrl
+      ? `Play ${game.title} free in your browser. No download or sign-up required.`
+      : `${game?.title ?? "This game"} is not connected for in-site play yet. Discover other playable games on HahaGames.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+        ...(game?.embedUrl ? [] : [{ name: "robots", content: "noindex" }]),
+      ],
+    };
+  },
+  component: GameRoute,
+  errorComponent: GameError,
+  notFoundComponent: GameNotFound,
+});
+
+function GameRoute() {
+  const { game } = Route.useLoaderData();
+  return <GamePage key={game.slug} game={game} />;
+}
+
+function GamePage({ game }: { game: Game }) {
+  const navigate = useNavigate();
+  const playerRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [frameUrl, setFrameUrl] = useState<string | null>(null);
+  const [frameLoaded, setFrameLoaded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => setReady(true), []);
+
+  const related = getRelatedGames(game.slug);
+  const playable = Boolean(game.embedUrl && game.provider);
+
+  const startGame = () => {
+    if (!game.embedUrl || !game.provider) return;
+    const url = new URL(game.embedUrl);
+    if (game.provider === "GameDistribution") {
+      url.searchParams.set("gd_sdk_referrer_url", window.location.href.split("#")[0] ?? window.location.href);
+    }
+    setFrameLoaded(false);
+    setFrameUrl(url.toString());
+    setNotice("Game loading. Use the provider's play button if it appears.");
+  };
+
+  const replay = () => {
+    setFrameLoaded(false);
+    setReloadKey((key) => key + 1);
+    setNotice("Game reloaded.");
+  };
+
+  const fullscreen = async () => {
+    try {
+      await playerRef.current?.requestFullscreen();
+    } catch {
+      setNotice("Fullscreen is not available in this browser. You can still play in the frame above.");
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setNotice("Game link copied.");
+    } catch {
+      setNotice("Copy the game link from your browser's address bar.");
+    }
+  };
+
+  const playRandom = () => {
+    const choices = PLAYABLE_GAMES.filter((item) => item.slug !== game.slug);
+    const next = choices[Math.floor(Math.random() * choices.length)];
+    if (next) void navigate({ to: "/game/$slug", params: { slug: next.slug } });
+  };
+
+  return (
+    <div className="game-player-shell">
+      <header className="game-player-header">
+        <Link to="/" className="game-player-brand" aria-label="HahaGames home">
+          <img src="/site-assets/326de6485b73d089-a31e0defc0e14d369de826f2f7740193.png" alt="HahaGames" width="99" height="48" fetchPriority="high" />
+        </Link>
+        <span className="game-player-header-copy">Free online games. No downloads.</span>
+        <span className="game-player-count"><Sparkles size={15} /> {PLAYABLE_GAMES.length} playable titles</span>
+      </header>
+
+      <aside className="game-player-sidebar" aria-label="Main navigation">
+        <Link to="/" className="game-player-nav-link"><Home size={21} /><span>Home</span></Link>
+        <Link to="/history" className="game-player-nav-link"><History size={21} /><span>History</span></Link>
+        <button type="button" className="game-player-nav-link" onClick={playRandom}><Shuffle size={21} /><span>Random</span></button>
+        <Link to="/tags/christmas" className="game-player-nav-link"><Sparkles size={21} /><span>Christmas</span></Link>
+        <Link to="/tags/winter" className="game-player-nav-link"><Snowflake size={21} /><span>Winter</span></Link>
+      </aside>
+
+      <main className="game-player-main" id="main-content">
+        <Link to="/" className="game-player-back"><ArrowLeft size={17} /> Back to all games</Link>
+        <div className="game-player-heading">
+          <div>
+            <span className="game-player-category">{game.category}</span>
+            <h1>{game.title}</h1>
+          </div>
+          {playable && <span className="game-player-provider">Provided by {game.provider}</span>}
+        </div>
+
+        <section className="game-player-stage" ref={playerRef} aria-label={`${game.title} player`}>
+          {frameUrl ? (
+            <>
+              {!frameLoaded && <div className="game-player-loading" role="status"><RefreshCw className="game-player-spin" size={28} /><span>Loading {game.title}…</span></div>}
+              <iframe
+                key={reloadKey}
+                src={frameUrl}
+                title={`${game.title} game`}
+                className="game-player-frame"
+                allow="fullscreen; autoplay; accelerometer; gyroscope; gamepad; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                allowFullScreen
+                onLoad={() => setFrameLoaded(true)}
+              />
+            </>
+          ) : (
+            <div className="game-player-poster">
+              {game.thumbnail ? (
+                <img src={game.thumbnail} alt={`${game.title} cover`} width="640" height="480" fetchPriority="high" />
+              ) : (
+                <Gamepad2 className="game-player-placeholder-icon" size={76} aria-hidden="true" />
+              )}
+              <div className="game-player-poster-shade" />
+              <div className="game-player-poster-content">
+                {playable ? (
+                  <>
+                    <button type="button" className="game-player-play" onClick={startGame} disabled={!ready}>
+                      <Gamepad2 size={24} /> {ready ? "Play game" : "Preparing player…"}
+                    </button>
+                    <p>No download or account needed. The game opens right here.</p>
+                  </>
+                ) : (
+                  <>
+                    <h2>In-site play isn’t connected yet</h2>
+                    <p>This card now has its own page, but we don’t have a verified embed for this exact game. Choose a playable title below.</p>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="game-player-toolbar" aria-label="Game controls">
+          <button type="button" onClick={replay} disabled={!frameUrl}><RefreshCw size={18} /> Replay</button>
+          <button type="button" onClick={() => void fullscreen()} disabled={!frameUrl}><Expand size={18} /> Fullscreen</button>
+          <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={18} /> : <Copy size={18} />}{copied ? "Copied" : "Copy link"}</button>
+        </div>
+        <p className="game-player-notice" role="status" aria-live="polite">{notice}</p>
+
+        <section className="game-player-details" aria-labelledby="about-game">
+          <div>
+            <h2 id="about-game">About this game</h2>
+            <p>{playable ? `Play ${game.title} directly in your browser. Your game is supplied by ${game.provider} and runs inside this page.` : `${game.title} is listed on HahaGames, but its exact playable source has not been connected yet.`}</p>
+          </div>
+          <dl>
+            <div><dt>Category</dt><dd>{game.category}</dd></div>
+            <div><dt>Devices</dt><dd>{game.devices}</dd></div>
+            {playable && <div><dt>Screen</dt><dd>{game.orientation}</dd></div>}
+          </dl>
+          {playable && <div className="game-player-instructions"><h3>How to play</h3><p>{game.instructions}</p></div>}
+        </section>
+
+        <section className="game-player-related" aria-labelledby="related-games">
+          <div className="game-player-section-heading">
+            <h2 id="related-games">{playable ? "More games to play" : "Try a playable game"}</h2>
+            <span>No sign-up required</span>
+          </div>
+          <div className="game-player-grid">
+            {related.map((item) => (
+              <Link key={item.slug} to="/game/$slug" params={{ slug: item.slug }} className="game-player-card">
+                <div className="game-player-card-image">
+                  {item.thumbnail && <img src={item.thumbnail} alt={item.title} width="320" height="240" loading="lazy" />}
+                </div>
+                <strong>{item.title}</strong>
+                <span>{item.category}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function GameNotFound() {
+  return (
+    <main className="game-player-missing">
+      <Gamepad2 size={52} />
+      <h1>Game not found</h1>
+      <p>This game address is not valid.</p>
+      <Link to="/">Browse all games</Link>
+    </main>
+  );
+}
+
+function GameError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
+  return (
+    <main className="game-player-missing">
+      <Gamepad2 size={52} />
+      <h1>This game page didn’t load</h1>
+      <p>{error instanceof Error ? error.message : "Please try loading the page again."}</p>
+      <button type="button" onClick={() => { void router.invalidate(); reset(); }}>Try again</button>
+      <Link to="/">Back to all games</Link>
+    </main>
+  );
+}
