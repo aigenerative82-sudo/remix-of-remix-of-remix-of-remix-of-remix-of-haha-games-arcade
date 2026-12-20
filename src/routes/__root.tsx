@@ -82,14 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Play Free Online Games 🕹️ HahaGames" },
+      { name: "description", content: "🎮 Play thousands of free online games at HahaGames: arcade games, puzzle games, action games, sports games, shooting games, and more in your browser!" },
+      { name: "author", content: "HahaGames" },
+      { property: "og:title", content: "Play Free Online Games 🕹️ HahaGames" },
+      { property: "og:description", content: "🎮 Play thousands of free online games at HahaGames: arcade games, puzzle games, action games, sports games, shooting games, and more in your browser!" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

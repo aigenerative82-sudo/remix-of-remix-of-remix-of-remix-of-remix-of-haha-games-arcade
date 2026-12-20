@@ -1,17 +1,49 @@
 import type { CSSProperties } from "react";
-import { Fragment } from "react";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import capturedCSS from "../styles/pages/game.algerian-solitaire.css?raw";
 
 export const Route = createFileRoute("/tags/winter")({
-  head: () => ({ meta: [{ title: "Algerian Solitaire 🃏 Play Online for Free on HahaGames" }] }),
+  head: () => ({
+    meta: [
+      { title: "Free Winter Games ⛄ Play Online, No Download | HahaGames" },
+      { name: "description", content: "Play 13 free winter games online: Heavy Jeep Winter Driving, Snow Rider 3D and more. No download, no sign-up, in your browser." },
+      { property: "og:title", content: "Free Winter Games ⛄ Play Online, No Download | HahaGames" },
+      { property: "og:description", content: "Play 13 free winter games online: Heavy Jeep Winter Driving, Snow Rider 3D and more. No download, no sign-up, in your browser." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   staticData: { importedDocument: { html: { "dir": "ltr", "lang": "en" }, body: { "className": "wgd", "data-site-import-popup-incomplete": "document-menu-ownership" } } },
   component: Index,
 });
 
 function Index() {
   const [activeSlide0, setActiveSlide0] = useState(0);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const privacyTriggerRef = useRef<HTMLButtonElement>(null);
+  const privacyDialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!privacyOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    privacyDialogRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPrivacyOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+      privacyTriggerRef.current?.focus();
+    };
+  }, [privacyOpen]);
+
+  const optOut = () => {
+    window.localStorage.setItem("hahagames-opt-out", "true");
+    setPrivacyOpen(false);
+  };
   const carouselContent0 = (<>
 {activeSlide0 === 0 && <Fragment key={0}>
 <a className="LandingTemplate_skipLink__EC_xi" href="#main-content">Skip to games</a>

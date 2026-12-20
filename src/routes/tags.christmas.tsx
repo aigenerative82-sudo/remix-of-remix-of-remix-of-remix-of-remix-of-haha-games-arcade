@@ -1,18 +1,50 @@
 import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
-import { Fragment } from "react";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import capturedCSS from "../styles/pages/game.color-bouncing-balls.css?raw";
 
 export const Route = createFileRoute("/tags/christmas")({
-  head: () => ({ meta: [{ title: "Color Bouncing Balls 💎 Play Online for Free on HahaGames" }] }),
+  head: () => ({
+    meta: [
+      { title: "Free Christmas Games 🎄 Play Online, No Download | HahaGames" },
+      { name: "description", content: "Play 32 free Christmas games online: Snow Rider 3D, Moto Traffic Rider and more. No download, no sign-up, in your browser." },
+      { property: "og:title", content: "Free Christmas Games 🎄 Play Online, No Download | HahaGames" },
+      { property: "og:description", content: "Play 32 free Christmas games online: Snow Rider 3D, Moto Traffic Rider and more. No download, no sign-up, in your browser." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   staticData: { importedDocument: { html: { "dir": "ltr", "lang": "en" }, body: { "className": "wgd", "data-site-import-popup-incomplete": "document-menu-ownership", "data-site-import-responsive-incomplete": "class-range-budget" } } },
   component: Index,
 });
 
 function Index() {
   const [activeSlide0, setActiveSlide0] = useState(0);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const privacyTriggerRef = useRef<HTMLButtonElement>(null);
+  const privacyDialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!privacyOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    privacyDialogRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPrivacyOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+      privacyTriggerRef.current?.focus();
+    };
+  }, [privacyOpen]);
+
+  const optOut = () => {
+    window.localStorage.setItem("hahagames-opt-out", "true");
+    setPrivacyOpen(false);
+  };
   const importedViewportWidth = useSyncExternalStore(subscribeMobile, () => window.innerWidth, () => 1440);
   const isMobile = importedViewportWidth <= 767;
   const carouselContent0 = (<>
