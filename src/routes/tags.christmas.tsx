@@ -123,7 +123,7 @@ function Index() {
     <div className="HeaderSearchField_loaderWrapper__7hiLU" aria-hidden="true">
       <div className="HeaderSearchField_loader__gR_3E" />
     </div>
-    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" {...({ enterkeyhint: "search" } as any)} />
+    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" enterKeyHint="search" />
     <span className={"\x73r-only"} role="status" aria-live="polite" />
   </form>
   <div className="Header_actions__r1_pF">
@@ -1066,7 +1066,7 @@ function Index() {
     <div className="HeaderSearchField_loaderWrapper__7hiLU" aria-hidden="true">
       <div className="HeaderSearchField_loader__gR_3E" />
     </div>
-    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" {...({ enterkeyhint: "search" } as any)} />
+    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" enterKeyHint="search" />
     <span className={"\x73r-only"} role="status" aria-live="polite" />
   </form>
   <div className="Header_actions__r1_pF">
@@ -2963,7 +2963,7 @@ function Index() {
     <div className="HeaderSearchField_loaderWrapper__7hiLU" aria-hidden="true">
       <div className="HeaderSearchField_loader__gR_3E" />
     </div>
-    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" {...({ enterkeyhint: "search" } as any)} />
+    <input type="search" name="q" role="combobox" aria-label="Search games" aria-autocomplete="list" aria-expanded="false" placeholder="Search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={100} defaultValue="" enterKeyHint="search" />
     <span className={"\x73r-only"} role="status" aria-live="polite" />
   </form>
   <div className="Header_actions__r1_pF">
