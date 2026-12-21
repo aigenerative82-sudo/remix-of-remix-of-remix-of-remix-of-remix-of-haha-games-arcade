@@ -25,8 +25,3 @@
 - [x] Rebuild all catalog outputs from eligible feed entries only, without the 43 curated entries.
 - [x] Prevent game popups and top-page redirects; provide retry and in-site alternatives for unavailable games.
 - [x] Check new branding, JSON cards, seasonal navigation, failure recovery, fullscreen, and real Bolt Pop controls on desktop/phone.
-
-# Full interface restoration
-- [ ] Restore the captured header, expandable navigation, featured mosaic, category carousels, tags, guide, and footer with Fresh Games branding.
-- [ ] Keep the JSON catalog, deferred category loading, full-catalog search, and existing iframe player unchanged in behavior.
-- [ ] Check desktop and phone layouts, menus, search, carousel controls, category navigation, and player navigation.

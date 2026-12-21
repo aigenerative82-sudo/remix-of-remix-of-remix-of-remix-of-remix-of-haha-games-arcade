@@ -40,7 +40,7 @@ function WindowedGameGrid({ items, hasMore, loadingMore, onLoadMore }: VirtualGa
     const gap = nextColumns === 2 ? 14 : 20;
     const cardWidth = Math.max(120, (width - gap * (nextColumns - 1)) / nextColumns);
     setColumns(nextColumns);
-    setRowHeight(cardWidth * 0.6 + gap);
+    setRowHeight(cardWidth * 0.75 + 88 + gap);
     setScrollMargin(element.getBoundingClientRect().top + window.scrollY);
   }, []);
 

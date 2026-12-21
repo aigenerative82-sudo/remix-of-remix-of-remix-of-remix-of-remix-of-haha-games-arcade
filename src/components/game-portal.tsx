@@ -1,16 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Search, ChevronDown } from "lucide-react";
+import {
+  Gamepad2,
+  History,
+  Home,
+  Menu,
+  Moon,
+  Search,
+  Shuffle,
+  Snowflake,
+  Sparkles,
+  Sun,
+  X,
+} from "lucide-react";
+
 import { catalogManifestQueryOptions, catalogPageQueryOptions } from "../lib/catalog";
 import type { CatalogGameSummary } from "../lib/catalog-shared";
 import { VirtualGameGrid } from "./virtual-game-grid";
-import { GameCard } from "./game-card";
-import { CatalogGuide, CategoryCarousel, GameCarousel } from "./catalog-showcase";
+import "../styles/pages/catalog.css";
 
-type GamePortalProps = { collection: string; title: string; description: string; searchQuery: string; onSearchChange: (query: string) => void };
-type WorkerResponse = { id: number; items: CatalogGameSummary[]; error: string | null };
+type GamePortalProps = {
+  collection: string;
+  title: string;
+  description: string;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+};
+
+type WorkerResponse = {
+  id: number;
+  items: CatalogGameSummary[];
+  error: string | null;
+};
 
 export function GamePortal({ collection, title, description, searchQuery, onSearchChange }: GamePortalProps) {
+  const hydrated = useHydrated();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: initialPage } = useSuspenseQuery(catalogPageQueryOptions(collection, 1));
   const { data: manifest } = useSuspenseQuery(catalogManifestQueryOptions());
@@ -21,10 +47,22 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
   const [searchItems, setSearchItems] = useState<CatalogGameSummary[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [browseOpen, setBrowseOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const workerRef = useRef<Worker | null>(null);
   const requestRef = useRef(0);
   const loadingRef = useRef(false);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("fresh-games-theme");
+    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    setTheme(stored === "dark" || stored === "light" ? stored : preferred);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset["theme"] = theme;
+    window.localStorage.setItem("fresh-games-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     const worker = new Worker(new URL("../lib/catalog-search.worker.ts", import.meta.url), { type: "module" });
@@ -84,29 +122,118 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
       });
   }, [collection, initialPage, nextPage, normalizedQuery, queryClient]);
 
+  const playRandom = () => {
+    const choices = items.length > 0 ? items : initialPage?.items ?? [];
+    const game = choices[Math.floor(Math.random() * choices.length)];
+    if (game) void navigate({ to: "/game/$slug", params: { slug: game.slug } });
+  };
+
   const displayedItems = normalizedQuery ? searchItems : items;
   const hasMore = !normalizedQuery && Boolean(initialPage && nextPage <= initialPage.totalPages);
-  if (!initialPage) throw new Error("This catalog collection is unavailable");
-  const homepage = collection === "all" && !normalizedQuery;
-  const categoryOrder = ["io", "action", "adventure", "arcade", "girls", "hypercasual", "clicker", "racing", "puzzle", "shooting", "sports", "2-player"];
 
-  return <main className="portal-main" id="main-content" tabIndex={-1}>
-    {homepage ? <>
-      <h1 className="portal-visually-hidden">Free online games</h1>
-      <section className="fresh-featured" aria-label="Featured now">
-        <div className="fresh-section-heading"><h2>Featured now 🔥</h2><a className="fresh-see-all" href="#discover-games">Explore games <ChevronDown size={14} /></a></div>
-        <div className="fresh-mosaic">{initialPage.items.slice(0, 9).map((game, index) => <GameCard key={game.slug} game={game} index={index} />)}</div>
-      </section>
-      <GameCarousel title="New & featured games" items={initialPage.items.slice(9, 27)} />
-      <GameCarousel title="Explore favorites 🏆" items={initialPage.items.slice(24, 48)} multirow />
-      {categoryOrder.map(slug => { const category = manifest.categories.find(item => item.slug === slug); return category ? <CategoryCarousel key={slug} category={category} /> : null; })}
-      <section className="fresh-discovery" id="discover-games"><div className="fresh-section-heading"><h2>Discover more games</h2></div><p>Find your next favorite in the full catalog.</p><button type="button" className="fresh-browse-button" aria-expanded={browseOpen} aria-controls="full-catalog-grid" onClick={() => setBrowseOpen(open => !open)}>{browseOpen ? "Hide full catalog" : `Explore all ${manifest.total.toLocaleString("en-US")} games`} <ChevronDown size={18} /></button></section>
-    </> : <section className="portal-intro"><h1>{normalizedQuery ? `Search results for “${normalizedQuery}”` : title}</h1><p>{normalizedQuery ? "Matching games from the complete catalog." : description}</p><span>{normalizedQuery ? `${displayedItems.length} shown (up to 60 matches)` : `${initialPage.total.toLocaleString("en-US")} games`}</span></section>}
-    <div className="portal-results-status" role="status" aria-live="polite">{searching ? "Searching the full catalog…" : searchError || loadError}</div>
-    {(!homepage || browseOpen) && <div id="full-catalog-grid"><VirtualGameGrid items={displayedItems} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={loadMore} /></div>}
-    {!searching && normalizedQuery && displayedItems.length === 0 && !searchError && <div className="portal-empty"><Search size={42} /><h2>No games found</h2><p>Try a shorter title or browse a category from the menu.</p><button type="button" onClick={() => onSearchChange("")}>Show all games</button></div>}
-    {loadError && <button type="button" className="portal-retry" onClick={loadMore}>Try loading more</button>}
-    {loadingMore && <p className="portal-loading">Loading more games…</p>}
-    <CatalogGuide categories={manifest.categories} />
-  </main>;
+  if (!initialPage) throw new Error("This catalog collection is unavailable");
+
+  return (
+    <div className="portal-shell">
+      <a className="portal-skip-link" href="#main-content">Skip to games</a>
+      <header className="portal-header">
+        <button
+          type="button"
+          className="portal-icon-button portal-menu-button"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="site-navigation"
+          disabled={!hydrated}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+        <Link to="/" className="portal-brand" aria-label="Fresh Games home">
+          <img src="/favicon.svg" alt="" width={36} height={36} /><strong>Fresh Games</strong>
+        </Link>
+        <label className="portal-search">
+          <Search size={19} aria-hidden="true" />
+          <span className="portal-visually-hidden">Search all games</span>
+          <input
+            type="search"
+            disabled={!hydrated}
+            value={searchQuery}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder={`Search ${manifest.total.toLocaleString()} games…`}
+            aria-label="Search all games"
+            autoComplete="off"
+          />
+          {searchQuery && (
+            <button type="button" aria-label="Clear search" onClick={() => onSearchChange("")}>
+              <X size={17} />
+            </button>
+          )}
+        </label>
+        <span className="portal-total"><Sparkles size={15} /> {manifest.total.toLocaleString()} games</span>
+        <button
+          type="button"
+          className="portal-icon-button"
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          disabled={!hydrated}
+          onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+        >
+          {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+        </button>
+      </header>
+
+      {menuOpen && <button type="button" className="portal-menu-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+      <aside id="site-navigation" className={`portal-sidebar${menuOpen ? " portal-sidebar-open" : ""}`} aria-label="Main navigation">
+        <nav>
+          <Link to="/" className="portal-nav-link" onClick={() => setMenuOpen(false)}><Home size={20} /><span>Home</span></Link>
+          <Link to="/history" className="portal-nav-link" onClick={() => setMenuOpen(false)}><History size={20} /><span>History</span></Link>
+          <button type="button" className="portal-nav-link" onClick={playRandom}><Shuffle size={20} /><span>Random</span></button>
+          <Link to="/tags/christmas" className="portal-nav-link" onClick={() => setMenuOpen(false)}><Sparkles size={20} /><span>Christmas</span></Link>
+          <Link to="/tags/winter" className="portal-nav-link" onClick={() => setMenuOpen(false)}><Snowflake size={20} /><span>Winter</span></Link>
+          <p className="portal-nav-label">Categories</p>
+          {manifest.categories.slice(0, 9).map((category) => (
+            <Link
+              key={category.slug}
+              to="/category/$slug"
+              params={{ slug: category.slug }}
+              className="portal-nav-link portal-category-link"
+              onClick={() => setMenuOpen(false)}
+            >
+              <Gamepad2 size={18} /><span>{category.name}</span><small>{category.count.toLocaleString()}</small>
+            </Link>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="portal-main" id="main-content">
+        <section className="portal-intro">
+          <p className="portal-eyebrow">Free online games · No sign-up</p>
+          <h1>{normalizedQuery ? `Search results for “${normalizedQuery}”` : title}</h1>
+          <p>{normalizedQuery ? "Matching titles and categories from the complete catalog." : description}</p>
+          <span>{normalizedQuery ? `${displayedItems.length} shown (up to 60 matches)` : `${initialPage.total.toLocaleString("en-US")} catalog titles`}</span>
+        </section>
+
+        <div className="portal-results-status" role="status" aria-live="polite">
+          {searching ? "Searching the full catalog…" : searchError || loadError}
+        </div>
+
+        <VirtualGameGrid items={displayedItems} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={loadMore} />
+
+        {!searching && normalizedQuery && displayedItems.length === 0 && !searchError && (
+          <div className="portal-empty">
+            <Search size={42} />
+            <h2>No games found</h2>
+            <p>Try a shorter title or browse a category from the menu.</p>
+            <button type="button" onClick={() => onSearchChange("")}>Show all games</button>
+          </div>
+        )}
+        {loadError && <button type="button" className="portal-retry" onClick={loadMore}>Try loading more</button>}
+        {loadingMore && <p className="portal-loading">Loading more games…</p>}
+
+        <footer className="portal-footer">
+          <p>Play in your browser. No downloads or accounts required.</p>
+          <p>Games are supplied by their public distribution providers; availability and device controls vary by title.</p>
+        </footer>
+      </main>
+    </div>
+  );
 }
