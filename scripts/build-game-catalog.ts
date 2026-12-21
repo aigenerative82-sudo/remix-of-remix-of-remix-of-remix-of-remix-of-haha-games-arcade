@@ -1,8 +1,7 @@
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { Game } from "../src/lib/games";
-import { canEmbedGame } from "../src/lib/game-embed";
+import { PLAYABLE_GAMES, type Game } from "../src/lib/games";
 import {
   CATALOG_PAGE_SIZE,
   categoryCollection,
@@ -31,8 +30,14 @@ type FeedEntry = {
 
 const FEED_PAGE_SIZE = 5000;
 const MAX_FEED_PAGES = 20;
-const CACHE_DIRECTORY = "/tmp/fresh-games-catalog-source";
+const CACHE_DIRECTORY = "/tmp/hahagames-catalog-source";
 const OUTPUT_DIRECTORY = path.resolve("public/data");
+const allowedEmbedHosts = new Set([
+  "html5.gamemonetize.co",
+  "html5.gamemonetize.com",
+  "html5.gamedistribution.com",
+  "playgama.com",
+]);
 
 function cleanText(value: string | undefined) {
   return (value ?? "")
@@ -42,7 +47,12 @@ function cleanText(value: string | undefined) {
 }
 
 function isAllowedEmbed(value: string) {
-  return canEmbedGame({ provider: "GameMonetize", embedUrl: value });
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && allowedEmbedHosts.has(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 function normalizeFeedEntry(entry: FeedEntry): Game | null {
@@ -92,7 +102,7 @@ async function fetchFeedPage(page: number): Promise<FeedEntry[]> {
     let retryDelay = attempt * 10_000;
     try {
       const response = await fetch(endpoint, {
-        headers: { "User-Agent": "FreshGamesCatalogBuilder/1.0" },
+        headers: { "User-Agent": "HahaGamesCatalogBuilder/1.0" },
         signal: AbortSignal.timeout(90_000),
       });
       if (response.status === 429) {
@@ -130,26 +140,15 @@ function matchesSeason(game: Game, season: "christmas" | "winter") {
 const games = new Map<string, Game>();
 const embedUrls = new Set<string>();
 
+for (const game of PLAYABLE_GAMES) {
+  if (!game.embedUrl || !isAllowedEmbed(game.embedUrl)) continue;
+  games.set(game.slug, game);
+  embedUrls.add(game.embedUrl);
+}
+
 let feedEntries = 0;
 let skippedEntries = 0;
 let reachedFeedEnd = false;
-
-if (process.env["CATALOG_FROM_EXISTING"] === "1") {
-  // Rebuild locally without downloading the entire feed again; preserve feed order and slugs.
-  const stored = new Map<string, Game>();
-  for (const filename of await readdir(path.join(OUTPUT_DIRECTORY, "games"))) {
-    const shard = JSON.parse(await readFile(path.join(OUTPUT_DIRECTORY, "games", filename), "utf8")) as Record<string, Game>;
-    for (const game of Object.values(shard)) {
-      if (game.provider === "GameMonetize" && game.embedUrl && isAllowedEmbed(game.embedUrl)) stored.set(game.slug, game);
-    }
-  }
-  const index = JSON.parse(await readFile(path.join(OUTPUT_DIRECTORY, "catalog/search-index.json"), "utf8")) as SearchIndexEntry[];
-  for (const [slug] of index) {
-    const game = stored.get(slug);
-    if (game) games.set(slug, game);
-  }
-  reachedFeedEnd = true;
-}
 
 for (let page = 1; page <= MAX_FEED_PAGES && !reachedFeedEnd; page += 1) {
   const entries = await fetchFeedPage(page);
@@ -180,7 +179,9 @@ for (let page = 1; page <= MAX_FEED_PAGES && !reachedFeedEnd; page += 1) {
 }
 
 const allGames = [...games.values()];
-if (allGames.length === 0) throw new Error("Catalog generation returned no eligible games");
+if (allGames.length < PLAYABLE_GAMES.length) {
+  throw new Error("Catalog generation did not preserve the curated playable games");
+}
 
 await rm(path.join(OUTPUT_DIRECTORY, "catalog"), { recursive: true, force: true });
 await rm(path.join(OUTPUT_DIRECTORY, "games"), { recursive: true, force: true });

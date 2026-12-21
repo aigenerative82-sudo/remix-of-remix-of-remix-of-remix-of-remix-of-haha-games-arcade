@@ -24,7 +24,6 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { gamePageQueryOptions } from "../lib/catalog";
 import type { Game } from "../lib/games";
-import { canEmbedGame, GAME_FRAME_SANDBOX } from "../lib/game-embed";
 import type { CatalogGameSummary } from "../lib/catalog-shared";
 import "../styles/pages/player.css";
 
@@ -35,10 +34,10 @@ export const Route = createFileRoute("/game/$slug")({
   },
   head: ({ loaderData }) => {
     const game = loaderData?.game;
-    const title = game ? `${game.title} — Play Online | Fresh Games` : "Game — Fresh Games";
+    const title = game ? `${game.title} — Play Online | HahaGames` : "Game — HahaGames";
     const description = game?.embedUrl
       ? `Play ${game.title} free in your browser. No download or sign-up required.`
-      : `${game?.title ?? "This game"} is not connected for in-site play yet. Discover other playable games on Fresh Games.`;
+      : `${game?.title ?? "This game"} is not connected for in-site play yet. Discover other playable games on HahaGames.`;
     return {
       meta: [
         { title },
@@ -72,29 +71,23 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
   const [reloadKey, setReloadKey] = useState(0);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
-  const [frameFailed, setFrameFailed] = useState(false);
 
   useEffect(() => setReady(true), []);
 
-  const playable = canEmbedGame(game);
-
-  useEffect(() => {
-    if (!frameUrl || frameLoaded || frameFailed) return;
-    const timeout = window.setTimeout(() => setFrameFailed(true), 30_000);
-    return () => window.clearTimeout(timeout);
-  }, [frameUrl, frameLoaded, frameFailed, reloadKey]);
+  const playable = Boolean(game.embedUrl && game.provider);
 
   const startGame = () => {
-    if (!playable || !game.embedUrl) return;
+    if (!game.embedUrl || !game.provider) return;
     const url = new URL(game.embedUrl);
-    setFrameFailed(false);
+    if (game.provider === "GameDistribution") {
+      url.searchParams.set("gd_sdk_referrer_url", window.location.href.split("#")[0] ?? window.location.href);
+    }
     setFrameLoaded(false);
     setFrameUrl(url.toString());
     setNotice("Game loading. Use the provider's play button if it appears.");
   };
 
   const replay = () => {
-    setFrameFailed(false);
     setFrameLoaded(false);
     setReloadKey((key) => key + 1);
     setNotice("Game reloaded.");
@@ -128,8 +121,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
   return (
     <div className="game-player-shell">
       <header className="game-player-header">
-        <Link to="/" className="game-player-brand" aria-label="Fresh Games home">
-          <img src="/favicon.svg" alt="" width="36" height="36" /><strong>Fresh Games</strong>
+        <Link to="/" className="game-player-brand" aria-label="HahaGames home">
+          <img src="/site-assets/326de6485b73d089-a31e0defc0e14d369de826f2f7740193.png" alt="HahaGames" width="99" height="48" fetchPriority="high" />
         </Link>
         <span className="game-player-header-copy">Free online games. No downloads.</span>
         <span className="game-player-count"><Sparkles size={15} /> {total.toLocaleString("en-US")} catalog games</span>
@@ -163,11 +156,10 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                 src={frameUrl}
                 title={`${game.title} game`}
                 className="game-player-frame"
-                sandbox={GAME_FRAME_SANDBOX}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-orientation-lock"
                 allow="fullscreen; autoplay; accelerometer; gyroscope; gamepad; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
                 allowFullScreen
-                onLoad={() => { setFrameLoaded(true); setNotice("Use the game’s controls inside the player. If it cannot start, select Game not working below."); }}
-                onError={() => setFrameFailed(true)}
+                onLoad={() => { setFrameLoaded(true); setNotice("Game frame loaded. If the provider shows an error, choose another title below."); }}
               />
             </>
           ) : (
@@ -188,19 +180,13 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                   </>
                 ) : (
                   <>
-                    <h2>This game is unavailable</h2>
-                    <p>An eligible in-site source is not available for this exact title. Browse the current catalog instead.</p>
+                    <h2>In-site play isn’t connected yet</h2>
+                    <p>This card now has its own page, but we don’t have a verified embed for this exact game. Choose a playable title below.</p>
                   </>
                 )}
               </div>
             </div>
           )}
-          {frameFailed && <div className="game-player-failure" role="alert">
-            <h2>This game couldn’t start here</h2>
-            <p>The game provider may be unavailable or require a different site. Fresh Games won’t open an external player.</p>
-            <button type="button" onClick={replay}>Retry game</button>
-            <Link to="/">Choose another game</Link>
-          </div>}
         </section>
 
         <div className="game-player-toolbar" aria-label="Game controls">
@@ -208,8 +194,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
           <button type="button" onClick={() => void fullscreen()} disabled={!frameUrl}><Expand size={18} /> Fullscreen</button>
           <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={18} /> : <Copy size={18} />}{copied ? "Copied" : "Copy link"}</button>
         </div>
-        {frameUrl && !frameFailed && <button type="button" className="game-player-trouble" onClick={() => setFrameFailed(true)}>Game not working</button>}
         <p className="game-player-notice" role="status" aria-live="polite">{notice}</p>
+        {game.provider === "GameDistribution" && <p className="game-player-notice">This provider may restrict playback on unregistered sites. If it shows “not available here,” choose another game below; we cannot remove that restriction.</p>}
 
         <section className="game-player-details" aria-labelledby="about-game">
           <div>

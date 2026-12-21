@@ -20,7 +20,7 @@ export const Route = createFileRoute("/category/$slug")({
   },
   head: ({ loaderData }) => {
     const name = loaderData?.categoryName ?? "Category";
-    const title = `${name} Games — Play Free Online | Fresh Games`;
+    const title = `${name} Games — Play Free Online | HahaGames`;
     const description = `Play ${loaderData?.total.toLocaleString() ?? "free"} ${name.toLowerCase()} games in your browser, with no downloads or sign-up.`;
     return {
       meta: [
