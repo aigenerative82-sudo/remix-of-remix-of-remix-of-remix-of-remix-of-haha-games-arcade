@@ -29,6 +29,12 @@ describe("in-site game sources", () => {
         count++;
       }
     }
-    expect(count).toBe(39146);
+    expect(count).toBe(39596);
+  });
+  it("accepts MacVG game paths but not unrelated GitHub Pages or lookalike hosts", () => {
+    expect(canEmbedGame({ provider: "MacVG", embedUrl: "https://macvg-games.github.io/strategy-games/2048/" })).toBe(true);
+    for (const embedUrl of ["https://macvg-games.github.io/", "https://other.github.io/strategy-games/2048/", "https://macvg-games.github.io.evil.test/strategy-games/2048/", "https://macvg-games.github.io/unknown/2048/"]) {
+      expect(canEmbedGame({ provider: "MacVG", embedUrl })).toBe(false);
+    }
   });
 });

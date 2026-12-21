@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { Game } from "../src/lib/games";
 import { canEmbedGame } from "../src/lib/game-embed";
+import { MACVG_CATALOG_URL, normalizeMacVGEntry, type MacVGEntry } from "../src/lib/macvg-catalog";
 import {
   CATALOG_PAGE_SIZE,
   categoryCollection,
@@ -179,7 +180,26 @@ for (let page = 1; page <= MAX_FEED_PAGES && !reachedFeedEnd; page += 1) {
   reachedFeedEnd = entries.length < FEED_PAGE_SIZE || newOnPage === 0;
 }
 
-const allGames = [...games.values()];
+// Keep source-specific slugs so an exact-title feed game is never silently replaced.
+const macvgResponse = process.env["MACVG_CATALOG_FILE"]
+  ? JSON.parse(await readFile(process.env["MACVG_CATALOG_FILE"], "utf8"))
+  : await (async () => {
+    const response = await fetch(MACVG_CATALOG_URL, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error(`MacVG catalog returned ${response.status}`);
+    return response.json();
+  })();
+if (!Array.isArray(macvgResponse.games)) throw new Error("MacVG catalog has no games array");
+const macvgGames: Game[] = [];
+const macvgUrls = new Set<string>();
+for (const entry of macvgResponse.games as MacVGEntry[]) {
+  const game = normalizeMacVGEntry(entry);
+  if (!game || !game.embedUrl || macvgUrls.has(game.embedUrl)) continue;
+  if (macvgGames.some((existing) => existing.slug === game.slug)) game.slug += `-${entry.id}`;
+  macvgUrls.add(game.embedUrl);
+  macvgGames.push(game);
+}
+console.log(`MacVG catalog: ${macvgResponse.games.length} records; ${macvgGames.length} eligible embeds`);
+const allGames = [...macvgGames, ...games.values()];
 if (allGames.length === 0) throw new Error("Catalog generation returned no eligible games");
 
 await rm(path.join(OUTPUT_DIRECTORY, "catalog"), { recursive: true, force: true });
@@ -187,6 +207,7 @@ await rm(path.join(OUTPUT_DIRECTORY, "games"), { recursive: true, force: true })
 
 const collections = new Map<string, Game[]>();
 collections.set("all", allGames);
+collections.set("category/macvg", macvgGames);
 collections.set("christmas", allGames.filter((game) => matchesSeason(game, "christmas")));
 collections.set("winter", allGames.filter((game) => matchesSeason(game, "winter")));
 
@@ -226,6 +247,7 @@ const categories: CatalogCategory[] = [...categoryGroups.entries()]
     count: categoryGames.length,
   }))
   .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+categories.unshift({ name: "MacVG", slug: "macvg", collection: "category/macvg", count: macvgGames.length });
 
 const shards = new Map<string, Record<string, Game>>();
 const searchIndex: SearchIndexEntry[] = [];

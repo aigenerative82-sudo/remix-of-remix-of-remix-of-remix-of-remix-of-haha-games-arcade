@@ -59,7 +59,8 @@ export function categoryCollection(category: string) {
 }
 
 export function gameShardKey(slug: string) {
-  return `${slug.slice(0, 2)}__`.slice(0, 2);
+  const titleSlug = slug.startsWith("macvg-") ? slug.slice(6) : slug;
+  return `${titleSlug.slice(0, 2)}__`.slice(0, 2);
 }
 
 export function toCatalogSummary(game: Game): CatalogGameSummary {
