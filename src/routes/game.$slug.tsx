@@ -127,22 +127,6 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
 
   return (
     <div className="game-player-shell">
-      <header className="game-player-header">
-        <Link to="/" className="game-player-brand" aria-label="Fresh Games home">
-          <img src="/favicon.svg" alt="" width="36" height="36" /><strong>Fresh Games</strong>
-        </Link>
-        <span className="game-player-header-copy">Free online games. No downloads.</span>
-        <span className="game-player-count"><Sparkles size={15} /> {total.toLocaleString("en-US")} catalog games</span>
-      </header>
-
-      <aside className="game-player-sidebar" aria-label="Main navigation">
-        <Link to="/" className="game-player-nav-link"><Home size={21} /><span>Home</span></Link>
-        <Link to="/history" className="game-player-nav-link"><History size={21} /><span>History</span></Link>
-        <button type="button" className="game-player-nav-link" onClick={playRandom}><Shuffle size={21} /><span>Random</span></button>
-        <Link to="/tags/christmas" className="game-player-nav-link"><Sparkles size={21} /><span>Christmas</span></Link>
-        <Link to="/tags/winter" className="game-player-nav-link"><Snowflake size={21} /><span>Winter</span></Link>
-      </aside>
-
       <main className="game-player-main" id="main-content">
         <Link to="/" className="game-player-back"><ArrowLeft size={17} /> Back to all games</Link>
         <div className="game-player-heading">

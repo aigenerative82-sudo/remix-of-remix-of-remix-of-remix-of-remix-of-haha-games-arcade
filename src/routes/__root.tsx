@@ -12,6 +12,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { PortalChrome } from "../components/portal-chrome";
+import { catalogManifestQueryOptions, catalogPageQueryOptions } from "../lib/catalog";
+
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -75,6 +78,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async ({ context }) => {
+    await Promise.all([context.queryClient.ensureQueryData(catalogManifestQueryOptions()), context.queryClient.ensureQueryData(catalogPageQueryOptions("all", 1))]);
+  },
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -135,7 +141,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <PortalChrome><Outlet /></PortalChrome>
     </QueryClientProvider>
   );
 }

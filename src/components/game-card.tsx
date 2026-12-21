@@ -13,6 +13,7 @@ export function GameCard({ game, index }: { game: CatalogGameSummary; index: num
       to="/game/$slug"
       params={{ slug: game.slug }}
       className="portal-game-card"
+      aria-label={game.title}
       data-testid={`game-card-${game.slug}`}
     >
       <div className="portal-game-card-image">
@@ -32,8 +33,8 @@ export function GameCard({ game, index }: { game: CatalogGameSummary; index: num
         )}
         <span className="portal-game-card-play">Play now</span>
       </div>
-      <strong>{game.title}</strong>
-      <span className="portal-game-card-category">{game.category}</span>
+      <div className="fresh-card-caption"><strong>{game.title}</strong>
+      <span className="portal-game-card-category">{game.category}</span></div>
     </Link>
   );
 }
