@@ -14,7 +14,7 @@ export const Route = createFileRoute("/history")({
 });
 
 function HistoryPage() {
-  return <main className="game-player-missing"><h1>Fresh Games · History</h1>
+  return <main className="fresh-history" id="main-content"><h1>History</h1>
     <p>Play history isn’t saved yet. Find your next game in the live catalog.</p>
     <Link to="/">Browse all games</Link></main>;
 }
