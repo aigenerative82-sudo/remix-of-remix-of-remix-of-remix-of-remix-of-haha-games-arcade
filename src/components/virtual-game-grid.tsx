@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useHydrated } from "@tanstack/react-router";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
@@ -37,14 +37,14 @@ function WindowedGameGrid({ items, hasMore, loadingMore, onLoadMore }: VirtualGa
     if (!element) return;
     const width = element.clientWidth;
     const nextColumns = width < 520 ? 2 : width < 760 ? 3 : width < 1050 ? 4 : width < 1350 ? 5 : 6;
-    const gap = nextColumns === 2 ? 14 : 20;
+    const gap = 8;
     const cardWidth = Math.max(120, (width - gap * (nextColumns - 1)) / nextColumns);
     setColumns(nextColumns);
     setRowHeight(cardWidth * 0.6 + gap);
     setScrollMargin(element.getBoundingClientRect().top + window.scrollY);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     measure();
     const element = listRef.current;
     if (!element) return;
@@ -90,6 +90,8 @@ function WindowedGameGrid({ items, hasMore, loadingMore, onLoadMore }: VirtualGa
         return (
           <div
             key={virtualRow.key}
+            ref={virtualizer.measureElement}
+            data-index={virtualRow.index}
             className="portal-virtual-row"
             style={{ transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)` }}
           >

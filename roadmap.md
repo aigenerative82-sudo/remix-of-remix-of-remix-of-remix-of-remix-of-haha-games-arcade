@@ -27,6 +27,6 @@
 - [x] Check new branding, JSON cards, seasonal navigation, failure recovery, fullscreen, and real Bolt Pop controls on desktop/phone.
 
 # Full interface restoration
-- [ ] Restore the captured header, expandable navigation, featured mosaic, category carousels, tags, guide, and footer with Fresh Games branding.
-- [ ] Keep the JSON catalog, deferred category loading, full-catalog search, and existing iframe player unchanged in behavior.
-- [ ] Check desktop and phone layouts, menus, search, carousel controls, category navigation, and player navigation.
+- [x] Restore the captured header, expandable navigation, featured mosaic, category carousels, tags, guide, and footer with Fresh Games branding.
+- [x] Keep the JSON catalog, deferred category loading, full-catalog search, and existing iframe player unchanged in behavior.
+- [x] Check desktop and phone layouts, menus, search, carousel controls, category navigation, and player navigation.
