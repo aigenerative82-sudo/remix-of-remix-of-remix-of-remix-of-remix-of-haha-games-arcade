@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +18,6 @@ import {
 import { catalogManifestQueryOptions, catalogPageQueryOptions } from "../lib/catalog";
 import type { CatalogGameSummary } from "../lib/catalog-shared";
 import { VirtualGameGrid } from "./virtual-game-grid";
-import { getGameHistory, getServerGameHistory, subscribeToGameHistory } from "../lib/game-history";
 import "../styles/pages/catalog.css";
 
 type GamePortalProps = {
@@ -27,7 +26,6 @@ type GamePortalProps = {
   description: string;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  historyOnly?: boolean;
 };
 
 type WorkerResponse = {
@@ -36,9 +34,8 @@ type WorkerResponse = {
   error: string | null;
 };
 
-export function GamePortal({ collection, title, description, searchQuery, onSearchChange, historyOnly = false }: GamePortalProps) {
+export function GamePortal({ collection, title, description, searchQuery, onSearchChange }: GamePortalProps) {
   const hydrated = useHydrated();
-  const playedGames = useSyncExternalStore(subscribeToGameHistory, getGameHistory, getServerGameHistory);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: initialPage } = useSuspenseQuery(catalogPageQueryOptions(collection, 1));
@@ -131,8 +128,8 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
     if (game) void navigate({ to: "/game/$slug", params: { slug: game.slug } });
   };
 
-  const displayedItems = normalizedQuery ? searchItems : historyOnly ? playedGames : items;
-  const hasMore = !historyOnly && !normalizedQuery && Boolean(initialPage && nextPage <= initialPage.totalPages);
+  const displayedItems = normalizedQuery ? searchItems : items;
+  const hasMore = !normalizedQuery && Boolean(initialPage && nextPage <= initialPage.totalPages);
 
   if (!initialPage) throw new Error("This catalog collection is unavailable");
 
@@ -152,7 +149,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
         <Link to="/" className="portal-brand" aria-label="Fresh Games home">
-          <span className="fresh-games-wordmark">Fresh<br />Games</span>
+          <img src="/favicon.svg" alt="" width={36} height={36} /><strong>Fresh Games</strong>
         </Link>
         <label className="portal-search">
           <Search size={19} aria-hidden="true" />
@@ -212,7 +209,7 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
           <p className="portal-eyebrow">Free online games · No sign-up</p>
           <h1>{normalizedQuery ? `Search results for “${normalizedQuery}”` : title}</h1>
           <p>{normalizedQuery ? "Matching titles and categories from the complete catalog." : description}</p>
-          <span>{normalizedQuery ? `${displayedItems.length} shown (up to 60 matches)` : historyOnly ? `${playedGames.length} games in this tab session` : `${initialPage.total.toLocaleString("en-US")} catalog titles`}</span>
+          <span>{normalizedQuery ? `${displayedItems.length} shown (up to 60 matches)` : `${initialPage.total.toLocaleString("en-US")} catalog titles`}</span>
         </section>
 
         <div className="portal-results-status" role="status" aria-live="polite">
@@ -220,8 +217,6 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
         </div>
 
         <VirtualGameGrid items={displayedItems} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={loadMore} />
-
-        {historyOnly && !normalizedQuery && playedGames.length === 0 && <div className="portal-empty"><History size={42} /><h2>No games played yet</h2><p>Start a game and it will appear here while you browse in this tab. History resets when you reload.</p><Link to="/">Browse all games</Link></div>}
 
         {!searching && normalizedQuery && displayedItems.length === 0 && !searchError && (
           <div className="portal-empty">
@@ -235,7 +230,6 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
         {loadingMore && <p className="portal-loading">Loading more games…</p>}
 
         <footer className="portal-footer">
-          <p>Fresh Games</p>
           <p>Play in your browser. No downloads or accounts required.</p>
           <p>Games are supplied by their public distribution providers; availability and device controls vary by title.</p>
         </footer>

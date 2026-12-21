@@ -1,8 +1,8 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { Game } from "../src/lib/games";
-import { isActiveGameEmbed } from "../src/lib/embed-policy";
+import { canEmbedGame } from "../src/lib/game-embed";
 import {
   CATALOG_PAGE_SIZE,
   categoryCollection,
@@ -37,13 +37,12 @@ const OUTPUT_DIRECTORY = path.resolve("public/data");
 function cleanText(value: string | undefined) {
   return (value ?? "")
     .replace(/<[^>]*>/g, " ")
-    .replace(/haha\s*games|games\s+haha/gi, "Fresh Games")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function isAllowedEmbed(value: string) {
-  return isActiveGameEmbed(value);
+  return canEmbedGame({ provider: "GameMonetize", embedUrl: value });
 }
 
 function normalizeFeedEntry(entry: FeedEntry): Game | null {
@@ -131,25 +130,28 @@ function matchesSeason(game: Game, season: "christmas" | "winter") {
 const games = new Map<string, Game>();
 const embedUrls = new Set<string>();
 
-const rebuildFromDisk = process.env["CATALOG_REBUILD_FROM_DISK"] === "1";
-if (rebuildFromDisk) {
-  // Read one existing shard at a time and preserve exact-title slugs offline.
-  const directory = path.join(OUTPUT_DIRECTORY, "games");
-  for (const file of await readdir(directory)) {
-    if (!file.endsWith(".json")) continue;
-    const shard = JSON.parse(await readFile(path.join(directory, file), "utf8")) as Record<string, Game>;
-    for (const game of Object.values(shard)) {
-      if (game.provider !== "GameMonetize" || !isActiveGameEmbed(game.embedUrl)) continue;
-      games.set(game.slug, { ...game, title: cleanText(game.title), description: cleanText(game.description), instructions: cleanText(game.instructions) });
-    }
-  }
-}
-
 let feedEntries = 0;
 let skippedEntries = 0;
 let reachedFeedEnd = false;
 
-for (let page = 1; !rebuildFromDisk && page <= MAX_FEED_PAGES && !reachedFeedEnd; page += 1) {
+if (process.env["CATALOG_FROM_EXISTING"] === "1") {
+  // Rebuild locally without downloading the entire feed again; preserve feed order and slugs.
+  const stored = new Map<string, Game>();
+  for (const filename of await readdir(path.join(OUTPUT_DIRECTORY, "games"))) {
+    const shard = JSON.parse(await readFile(path.join(OUTPUT_DIRECTORY, "games", filename), "utf8")) as Record<string, Game>;
+    for (const game of Object.values(shard)) {
+      if (game.provider === "GameMonetize" && game.embedUrl && isAllowedEmbed(game.embedUrl)) stored.set(game.slug, game);
+    }
+  }
+  const index = JSON.parse(await readFile(path.join(OUTPUT_DIRECTORY, "catalog/search-index.json"), "utf8")) as SearchIndexEntry[];
+  for (const [slug] of index) {
+    const game = stored.get(slug);
+    if (game) games.set(slug, game);
+  }
+  reachedFeedEnd = true;
+}
+
+for (let page = 1; page <= MAX_FEED_PAGES && !reachedFeedEnd; page += 1) {
   const entries = await fetchFeedPage(page);
   let newOnPage = 0;
   console.log(`Feed page ${page}: ${entries.length} records`);
@@ -177,13 +179,8 @@ for (let page = 1; !rebuildFromDisk && page <= MAX_FEED_PAGES && !reachedFeedEnd
   reachedFeedEnd = entries.length < FEED_PAGE_SIZE || newOnPage === 0;
 }
 
-const allGames: Game[] = rebuildFromDisk
-  ? (JSON.parse(await readFile(path.join(OUTPUT_DIRECTORY, "catalog/search-index.json"), "utf8")) as SearchIndexEntry[])
-      .flatMap(([slug]) => { const game = games.get(slug); return game ? [game] : []; })
-  : [...games.values()];
-if (allGames.length === 0) {
-  throw new Error("Catalog generation returned no active games; existing files were not changed");
-}
+const allGames = [...games.values()];
+if (allGames.length === 0) throw new Error("Catalog generation returned no eligible games");
 
 await rm(path.join(OUTPUT_DIRECTORY, "catalog"), { recursive: true, force: true });
 await rm(path.join(OUTPUT_DIRECTORY, "games"), { recursive: true, force: true });

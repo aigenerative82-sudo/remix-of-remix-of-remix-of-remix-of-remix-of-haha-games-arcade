@@ -24,10 +24,8 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { gamePageQueryOptions } from "../lib/catalog";
 import type { Game } from "../lib/games";
+import { canEmbedGame, GAME_FRAME_SANDBOX } from "../lib/game-embed";
 import type { CatalogGameSummary } from "../lib/catalog-shared";
-import { toCatalogSummary } from "../lib/catalog-shared";
-import { GAME_FRAME_SANDBOX, isActiveGameEmbed } from "../lib/embed-policy";
-import { recordPlayedGame } from "../lib/game-history";
 import "../styles/pages/player.css";
 
 export const Route = createFileRoute("/game/$slug")({
@@ -74,21 +72,29 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
   const [reloadKey, setReloadKey] = useState(0);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
+  const [frameFailed, setFrameFailed] = useState(false);
 
   useEffect(() => setReady(true), []);
 
-  const playable = game.provider === "GameMonetize" && isActiveGameEmbed(game.embedUrl);
+  const playable = canEmbedGame(game);
+
+  useEffect(() => {
+    if (!frameUrl || frameLoaded || frameFailed) return;
+    const timeout = window.setTimeout(() => setFrameFailed(true), 30_000);
+    return () => window.clearTimeout(timeout);
+  }, [frameUrl, frameLoaded, frameFailed, reloadKey]);
 
   const startGame = () => {
     if (!playable || !game.embedUrl) return;
     const url = new URL(game.embedUrl);
-    recordPlayedGame(toCatalogSummary(game));
+    setFrameFailed(false);
     setFrameLoaded(false);
     setFrameUrl(url.toString());
     setNotice("Game loading. Use the provider's play button if it appears.");
   };
 
   const replay = () => {
+    setFrameFailed(false);
     setFrameLoaded(false);
     setReloadKey((key) => key + 1);
     setNotice("Game reloaded.");
@@ -123,7 +129,7 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
     <div className="game-player-shell">
       <header className="game-player-header">
         <Link to="/" className="game-player-brand" aria-label="Fresh Games home">
-          <span className="fresh-games-wordmark">Fresh<br />Games</span>
+          <img src="/favicon.svg" alt="" width="36" height="36" /><strong>Fresh Games</strong>
         </Link>
         <span className="game-player-header-copy">Free online games. No downloads.</span>
         <span className="game-player-count"><Sparkles size={15} /> {total.toLocaleString("en-US")} catalog games</span>
@@ -160,7 +166,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                 sandbox={GAME_FRAME_SANDBOX}
                 allow="fullscreen; autoplay; accelerometer; gyroscope; gamepad; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
                 allowFullScreen
-                onLoad={() => { setFrameLoaded(true); setNotice("Player opened inside Fresh Games. Press the game’s own play button if shown. External tabs are blocked."); }}
+                onLoad={() => { setFrameLoaded(true); setNotice("Use the game’s controls inside the player. If it cannot start, select Game not working below."); }}
+                onError={() => setFrameFailed(true)}
               />
             </>
           ) : (
@@ -182,12 +189,18 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                 ) : (
                   <>
                     <h2>This game is unavailable</h2>
-                    <p>No supported source is available for this exact title. Choose another game below.</p>
+                    <p>An eligible in-site source is not available for this exact title. Browse the current catalog instead.</p>
                   </>
                 )}
               </div>
             </div>
           )}
+          {frameFailed && <div className="game-player-failure" role="alert">
+            <h2>This game couldn’t start here</h2>
+            <p>The game provider may be unavailable or require a different site. Fresh Games won’t open an external player.</p>
+            <button type="button" onClick={replay}>Retry game</button>
+            <Link to="/">Choose another game</Link>
+          </div>}
         </section>
 
         <div className="game-player-toolbar" aria-label="Game controls">
@@ -195,8 +208,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
           <button type="button" onClick={() => void fullscreen()} disabled={!frameUrl}><Expand size={18} /> Fullscreen</button>
           <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={18} /> : <Copy size={18} />}{copied ? "Copied" : "Copy link"}</button>
         </div>
+        {frameUrl && !frameFailed && <button type="button" className="game-player-trouble" onClick={() => setFrameFailed(true)}>Game not working</button>}
         <p className="game-player-notice" role="status" aria-live="polite">{notice}</p>
-        <p className="game-player-notice">Games stay in the player above; external windows and page redirects are blocked. A provider outage or restriction cannot be bypassed by Fresh Games.</p>
 
         <section className="game-player-details" aria-labelledby="about-game">
           <div>

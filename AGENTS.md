@@ -31,3 +31,5 @@ use the editor.
 
 ## Game catalog data
 - `scripts/build-game-catalog.ts` refreshes generated JSON under `public/data/`; app code reads browse pages and detail shards on demand instead of importing the full catalog, keeping memory and transfer sizes bounded as the catalog grows.
+
+- Share the embed-source policy in `src/lib/game-embed.ts` between catalog generation and player loading, and disallow popup/top-navigation sandbox permissions so game content cannot redirect visitors off the portal.

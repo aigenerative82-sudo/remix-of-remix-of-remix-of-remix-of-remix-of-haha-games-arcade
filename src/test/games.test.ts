@@ -1,29 +1,34 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GAME_FRAME_SANDBOX, isActiveGameEmbed } from "../lib/embed-policy";
-import { getGameHistory, getServerGameHistory, recordPlayedGame } from "../lib/game-history";
+import { canEmbedGame, GAME_FRAME_SANDBOX } from "../lib/game-embed";
+import type { Game } from "../lib/games";
 
-describe("in-site game policy", () => {
-  it("accepts HTTPS GameMonetize frames", () => {
-    expect(isActiveGameEmbed("https://html5.gamemonetize.co/example/")).toBe(true);
-    expect(isActiveGameEmbed("https://html5.gamemonetize.com/example/")).toBe(true);
-  });
-  it("rejects restricted providers and lookalike hosts", () => {
-    for (const url of ["https://html5.gamedistribution.com/example/", "https://playgama.com/export/game/test", "https://html5.gamemonetize.co.evil.example/test", "http://html5.gamemonetize.co/test", "javascript:alert(1)", "", null]) {
-      expect(isActiveGameEmbed(url)).toBe(false);
+describe("in-site game sources", () => {
+  it("accepts only the selected HTTPS feed embed hosts", () => {
+    expect(canEmbedGame({ provider: "GameMonetize", embedUrl: "https://html5.gamemonetize.co/game/" })).toBe(true);
+    expect(canEmbedGame({ provider: "GameMonetize", embedUrl: "https://html5.gamemonetize.com/game/" })).toBe(true);
+    for (const embedUrl of [null, "invalid", "http://html5.gamemonetize.co/game/", "https://example.com/game/", "https://html5.gamemonetize.co.evil.test/game/", "https://user:pass@html5.gamemonetize.co/game/"]) {
+      expect(canEmbedGame({ provider: "GameMonetize", embedUrl })).toBe(false);
     }
   });
-  it("blocks popups and top-level navigation while allowing game scripts", () => {
-    const permissions = GAME_FRAME_SANDBOX.split(" ");
-    expect(permissions).toContain("allow-scripts");
-    expect(permissions).toContain("allow-same-origin");
-    expect(permissions.some((value) => value.startsWith("allow-popups") || value.startsWith("allow-top-navigation"))).toBe(false);
+  it("rejects old sources even if a URL is otherwise allowed", () => {
+    expect(canEmbedGame({ provider: "GameDistribution", embedUrl: "https://html5.gamemonetize.co/game/" })).toBe(false);
+    expect(canEmbedGame({ provider: "Playgama", embedUrl: "https://playgama.com/export/game/test" })).toBe(false);
   });
-  it("keeps session history exact, deduplicated, and bounded", () => {
-    for (let index = 0; index < 60; index += 1) recordPlayedGame({ slug: `game-${index}`, title: `Game ${index}`, category: "Arcade", thumbnail: null });
-    recordPlayedGame({ slug: "game-20", title: "Game 20", category: "Arcade", thumbnail: null });
-    expect(getGameHistory()).toHaveLength(48);
-    expect(getGameHistory()[0]?.slug).toBe("game-20");
-    expect(getGameHistory().filter((game) => game.slug === "game-20")).toHaveLength(1);
-    expect(getServerGameHistory()).toHaveLength(0);
+  it("never permits a game to open popups or navigate the top page", () => {
+    const tokens = GAME_FRAME_SANDBOX.split(" ");
+    expect(tokens).toContain("allow-scripts");
+    for (const token of ["allow-popups", "allow-popups-to-escape-sandbox", "allow-top-navigation", "allow-top-navigation-by-user-activation"]) expect(tokens).not.toContain(token);
+  });
+  it("keeps every JSON game on an eligible source with no curated entries", () => {
+    let count = 0;
+    for (const filename of readdirSync("public/data/games")) {
+      const shard = JSON.parse(readFileSync(`public/data/games/${filename}`, "utf8")) as Record<string, Game>;
+      for (const game of Object.values(shard)) {
+        expect(canEmbedGame(game)).toBe(true);
+        count++;
+      }
+    }
+    expect(count).toBe(39146);
   });
 });

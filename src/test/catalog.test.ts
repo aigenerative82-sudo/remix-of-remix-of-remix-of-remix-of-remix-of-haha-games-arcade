@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start/server", () => ({
@@ -48,21 +48,5 @@ describe("sharded player catalog", () => {
     expect(page.items).toHaveLength(48);
     expect(page.items.every((item: Record<string, unknown>) => !("embedUrl" in item) && !("description" in item))).toBe(true);
     expect(gameShardKey("bolt-pop-screw-puzzle")).toBe("bo");
-  });
-
-  it("contains only the single active distributor across every detail shard", () => {
-    let total = 0;
-    for (const file of readdirSync("public/data/games")) {
-      const games = Object.values(JSON.parse(readFileSync(`public/data/games/${file}`, "utf8"))) as { provider: string; embedUrl: string }[];
-      expect(games.every((game) => game.provider === "GameMonetize" && new URL(game.embedUrl).hostname === "html5.gamemonetize.co")).toBe(true);
-      total += games.length;
-    }
-    expect(total).toBe(39146);
-  });
-
-  it("does not offer removed restricted titles through old direct links", async () => {
-    useCatalogFiles();
-    expect((await readGamePage("traffic-jam-3d")).game).toBeNull();
-    expect((await readGamePage("agent-sniper-city")).game).toBeNull();
   });
 });

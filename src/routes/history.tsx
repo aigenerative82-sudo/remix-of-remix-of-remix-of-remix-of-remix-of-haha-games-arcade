@@ -1,41 +1,20 @@
-import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { z } from "zod";
-import { GamePortal } from "../components/game-portal";
-import { catalogManifestQueryOptions, catalogPageQueryOptions } from "../lib/catalog";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import "../styles/pages/player.css";
 
 export const Route = createFileRoute("/history")({
-  validateSearch: z.object({ q: z.string().optional() }),
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(catalogManifestQueryOptions()),
-      context.queryClient.ensureQueryData(catalogPageQueryOptions("all", 1)),
-    ]);
-  },
   head: () => ({ meta: [
-    { title: "Recently played | Fresh Games" },
-    { name: "description", content: "Return to games started in this tab session. No accounts or sign-up required." },
-    { property: "og:title", content: "Recently played | Fresh Games" },
-    { property: "og:description", content: "Return to games started in this tab session. No accounts or sign-up required." },
+    { title: "Game history | Fresh Games" },
+    { name: "description", content: "Browse free browser games at Fresh Games. No accounts required." },
+    { property: "og:title", content: "Game history | Fresh Games" },
+    { property: "og:description", content: "Browse free browser games at Fresh Games. No accounts required." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: CatalogPage,
-  errorComponent: CatalogError,
-  notFoundComponent: () => <main className="game-player-missing"><h1>Collection not found</h1><Link to="/">Browse all games</Link></main>,
+  component: HistoryPage,
 });
 
-function CatalogPage() {
-  const { q } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  return <GamePortal collection="all" historyOnly title="Recently played" description="Return to games started in this tab session. No accounts or sign-up required."
-    searchQuery={q ?? ""}
-    onSearchChange={(query) => void navigate({ to: ".", replace: true, resetScroll: false, search: query ? { q: query } : {} })} />;
-}
-
-function CatalogError({ reset }: ErrorComponentProps) {
-  const router = useRouter();
-  return <main className="game-player-missing"><h1>The games didn’t load</h1>
-    <p>Please try loading the catalog again.</p>
-    <button type="button" onClick={() => { void router.invalidate(); reset(); }}>Try again</button>
+function HistoryPage() {
+  return <main className="game-player-missing"><h1>Fresh Games · History</h1>
+    <p>Play history isn’t saved yet. Find your next game in the live catalog.</p>
     <Link to="/">Browse all games</Link></main>;
 }
