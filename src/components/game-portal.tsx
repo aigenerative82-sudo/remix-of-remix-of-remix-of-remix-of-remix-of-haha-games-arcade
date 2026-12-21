@@ -54,14 +54,14 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
   const loadingRef = useRef(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("hahagames-theme");
+    const stored = window.localStorage.getItem("fresh-games-theme");
     const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     setTheme(stored === "dark" || stored === "light" ? stored : preferred);
   }, []);
 
   useEffect(() => {
     document.documentElement.dataset["theme"] = theme;
-    window.localStorage.setItem("hahagames-theme", theme);
+    window.localStorage.setItem("fresh-games-theme", theme);
   }, [theme]);
 
   useEffect(() => {
@@ -148,8 +148,8 @@ export function GamePortal({ collection, title, description, searchQuery, onSear
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <Link to="/" className="portal-brand" aria-label="HahaGames home">
-          <img src="/site-assets/326de6485b73d089-a31e0defc0e14d369de826f2f7740193.png" alt="HahaGames" width={99} height={48} fetchPriority="high" />
+        <Link to="/" className="portal-brand" aria-label="Fresh Games home">
+          <img src="/favicon.svg" alt="" width={36} height={36} /><strong>Fresh Games</strong>
         </Link>
         <label className="portal-search">
           <Search size={19} aria-hidden="true" />

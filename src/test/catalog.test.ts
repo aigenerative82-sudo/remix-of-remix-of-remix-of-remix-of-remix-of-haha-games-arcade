@@ -29,7 +29,7 @@ describe("sharded player catalog", () => {
     const result = await readGamePage("bolt-pop-screw-puzzle");
     expect(result.game?.title).toBe("Bolt Pop! Screw Puzzle");
     expect(result.game?.embedUrl).toBe("https://html5.gamemonetize.co/kewz7xpg8t1madcp5kpei1xbxygtuu5j/");
-    expect(result.total).toBe(39189);
+    expect(result.total).toBe(39146);
     expect(calls.filter((path) => path.startsWith("/data/games/"))).toEqual(["/data/games/bo.json"]);
     expect(calls).not.toContain("/data/catalog/search-index.json");
     expect(result.related).toHaveLength(6);

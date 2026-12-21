@@ -1,38 +1,34 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { canEmbedGame, GAME_FRAME_SANDBOX } from "../lib/game-embed";
+import type { Game } from "../lib/games";
 
-import { getGame, getRelatedGames, PLAYABLE_GAMES } from "../lib/games";
-
-describe("playable game catalog", () => {
-  it("connects Agent Sniper City to its exact Playgama export", () => {
-    const game = getGame("agent-sniper-city");
-    expect(game.title).toBe("Agent Sniper City");
-    expect(game.provider).toBe("Playgama");
-    expect(game.embedUrl).toBe("https://playgama.com/export/game/agent-sniper-city");
+describe("in-site game sources", () => {
+  it("accepts only the selected HTTPS feed embed hosts", () => {
+    expect(canEmbedGame({ provider: "GameMonetize", embedUrl: "https://html5.gamemonetize.co/game/" })).toBe(true);
+    expect(canEmbedGame({ provider: "GameMonetize", embedUrl: "https://html5.gamemonetize.com/game/" })).toBe(true);
+    for (const embedUrl of [null, "invalid", "http://html5.gamemonetize.co/game/", "https://example.com/game/", "https://html5.gamemonetize.co.evil.test/game/", "https://user:pass@html5.gamemonetize.co/game/"]) {
+      expect(canEmbedGame({ provider: "GameMonetize", embedUrl })).toBe(false);
+    }
   });
-
-  it("connects Traffic Jam 3D to its official distributor embed", () => {
-    const game = getGame("traffic-jam-3d");
-    expect(game.title).toBe("Traffic Jam 3D");
-    expect(game.provider).toBe("GameDistribution");
-    expect(game.embedUrl).toBe("https://html5.gamedistribution.com/337302b23b5943d8bcfc501d81d50cdb/");
+  it("rejects old sources even if a URL is otherwise allowed", () => {
+    expect(canEmbedGame({ provider: "GameDistribution", embedUrl: "https://html5.gamemonetize.co/game/" })).toBe(false);
+    expect(canEmbedGame({ provider: "Playgama", embedUrl: "https://playgama.com/export/game/test" })).toBe(false);
   });
-
-  it("does not invent a playable source for an unconnected card", () => {
-    const game = getGame("a-game-without-a-verified-source");
-    expect(game.title).toBe("A Game Without A Verified Source");
-    expect(game.embedUrl).toBeNull();
-    expect(game.provider).toBeNull();
+  it("never permits a game to open popups or navigate the top page", () => {
+    const tokens = GAME_FRAME_SANDBOX.split(" ");
+    expect(tokens).toContain("allow-scripts");
+    for (const token of ["allow-popups", "allow-popups-to-escape-sandbox", "allow-top-navigation", "allow-top-navigation-by-user-activation"]) expect(tokens).not.toContain(token);
   });
-
-  it("recommends only playable games and excludes the current title", () => {
-    const related = getRelatedGames("traffic-jam-3d");
-    expect(related).toHaveLength(6);
-    expect(related.every((game) => game.embedUrl !== null)).toBe(true);
-    expect(related.some((game) => game.slug === "traffic-jam-3d")).toBe(false);
-  });
-
-  it("never routes a playable title through the blocked HahaGames frame", () => {
-    expect(PLAYABLE_GAMES.length).toBeGreaterThanOrEqual(43);
-    expect(PLAYABLE_GAMES.every((game) => !game.embedUrl?.includes("hahagames.com"))).toBe(true);
+  it("keeps every JSON game on an eligible source with no curated entries", () => {
+    let count = 0;
+    for (const filename of readdirSync("public/data/games")) {
+      const shard = JSON.parse(readFileSync(`public/data/games/${filename}`, "utf8")) as Record<string, Game>;
+      for (const game of Object.values(shard)) {
+        expect(canEmbedGame(game)).toBe(true);
+        count++;
+      }
+    }
+    expect(count).toBe(39146);
   });
 });
