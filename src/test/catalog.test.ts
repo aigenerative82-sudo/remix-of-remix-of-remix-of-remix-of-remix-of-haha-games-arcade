@@ -29,7 +29,7 @@ describe("sharded player catalog", () => {
     const result = await readGamePage("bolt-pop-screw-puzzle");
     expect(result.game?.title).toBe("Bolt Pop! Screw Puzzle");
     expect(result.game?.embedUrl).toBe("https://html5.gamemonetize.co/kewz7xpg8t1madcp5kpei1xbxygtuu5j/");
-    expect(result.total).toBe(39596);
+    expect(result.total).toBe(39146);
     expect(calls.filter((path) => path.startsWith("/data/games/"))).toEqual(["/data/games/bo.json"]);
     expect(calls).not.toContain("/data/catalog/search-index.json");
     expect(result.related).toHaveLength(6);
@@ -48,17 +48,5 @@ describe("sharded player catalog", () => {
     expect(page.items).toHaveLength(48);
     expect(page.items.every((item: Record<string, unknown>) => !("embedUrl" in item) && !("description" in item))).toBe(true);
     expect(gameShardKey("bolt-pop-screw-puzzle")).toBe("bo");
-  });
-  it("loads an exact MacVG game from a detail shard without the full search index", async () => {
-    const calls = useCatalogFiles();
-    const result = await readGamePage("macvg-2048");
-    expect(result.game?.title).toBe("2048");
-    expect(result.game?.provider).toBe("MacVG");
-    expect(result.game?.embedUrl).toBe("https://macvg-games.github.io/strategy-games/2048/");
-    expect(calls.filter((path) => path.startsWith("/data/games/"))).toEqual(["/data/games/20.json"]);
-    expect(calls).not.toContain("/data/catalog/search-index.json");
-    const collection = JSON.parse(readFileSync("public/data/catalog/browse/category/macvg/1.json", "utf8"));
-    expect(collection.total).toBe(450);
-    expect(collection.items).toHaveLength(48);
   });
 });
