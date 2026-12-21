@@ -12,9 +12,9 @@ export const Route = createFileRoute("/")({
     ]);
   },
   head: () => ({ meta: [
-    { title: "Free online games | HahaGames" },
+    { title: "Free online games | Fresh Games" },
     { name: "description", content: "Discover thousands of browser games. Browse by category or search for your next favorite." },
-    { property: "og:title", content: "Free online games | HahaGames" },
+    { property: "og:title", content: "Free online games | Fresh Games" },
     { property: "og:description", content: "Discover thousands of browser games. Browse by category or search for your next favorite." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

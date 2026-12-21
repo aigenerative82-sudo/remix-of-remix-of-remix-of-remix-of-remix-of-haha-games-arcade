@@ -30,6 +30,7 @@
 }
 
 .game-player-brand { align-items: center; display: inline-flex; flex-shrink: 0; }
+.game-player-brand .fresh-games-wordmark { color: var(--player-accent); display: inline-block; font-size: 23px; font-weight: 900; height: 48px; letter-spacing: -0.04em; line-height: 1; width: 99px; }
 .game-player-brand img { display: block; height: 48px; object-fit: contain; width: 99px; }
 .game-player-header-copy { color: var(--player-muted); font-size: 14px; font-weight: 600; }
 .game-player-count { align-items: center; background: color-mix(in oklch, var(--player-accent), transparent 90%); border-radius: 999px; color: var(--player-accent-dark); display: inline-flex; font-size: 13px; font-weight: 800; gap: 7px; margin-left: auto; padding: 9px 14px; white-space: nowrap; }

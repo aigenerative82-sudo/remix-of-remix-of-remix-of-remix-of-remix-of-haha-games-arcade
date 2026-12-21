@@ -12,9 +12,9 @@ export const Route = createFileRoute("/tags/christmas")({
     ]);
   },
   head: () => ({ meta: [
-    { title: "Christmas games | HahaGames" },
+    { title: "Christmas games | Fresh Games" },
     { name: "description", content: "Explore festive puzzles, holiday adventures, and Christmas games from the catalog." },
-    { property: "og:title", content: "Christmas games | HahaGames" },
+    { property: "og:title", content: "Christmas games | Fresh Games" },
     { property: "og:description", content: "Explore festive puzzles, holiday adventures, and Christmas games from the catalog." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

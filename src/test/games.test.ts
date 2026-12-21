@@ -1,38 +1,29 @@
 import { describe, expect, it } from "vitest";
+import { GAME_FRAME_SANDBOX, isActiveGameEmbed } from "../lib/embed-policy";
+import { getGameHistory, getServerGameHistory, recordPlayedGame } from "../lib/game-history";
 
-import { getGame, getRelatedGames, PLAYABLE_GAMES } from "../lib/games";
-
-describe("playable game catalog", () => {
-  it("connects Agent Sniper City to its exact Playgama export", () => {
-    const game = getGame("agent-sniper-city");
-    expect(game.title).toBe("Agent Sniper City");
-    expect(game.provider).toBe("Playgama");
-    expect(game.embedUrl).toBe("https://playgama.com/export/game/agent-sniper-city");
+describe("in-site game policy", () => {
+  it("accepts HTTPS GameMonetize frames", () => {
+    expect(isActiveGameEmbed("https://html5.gamemonetize.co/example/")).toBe(true);
+    expect(isActiveGameEmbed("https://html5.gamemonetize.com/example/")).toBe(true);
   });
-
-  it("connects Traffic Jam 3D to its official distributor embed", () => {
-    const game = getGame("traffic-jam-3d");
-    expect(game.title).toBe("Traffic Jam 3D");
-    expect(game.provider).toBe("GameDistribution");
-    expect(game.embedUrl).toBe("https://html5.gamedistribution.com/337302b23b5943d8bcfc501d81d50cdb/");
+  it("rejects restricted providers and lookalike hosts", () => {
+    for (const url of ["https://html5.gamedistribution.com/example/", "https://playgama.com/export/game/test", "https://html5.gamemonetize.co.evil.example/test", "http://html5.gamemonetize.co/test", "javascript:alert(1)", "", null]) {
+      expect(isActiveGameEmbed(url)).toBe(false);
+    }
   });
-
-  it("does not invent a playable source for an unconnected card", () => {
-    const game = getGame("a-game-without-a-verified-source");
-    expect(game.title).toBe("A Game Without A Verified Source");
-    expect(game.embedUrl).toBeNull();
-    expect(game.provider).toBeNull();
+  it("blocks popups and top-level navigation while allowing game scripts", () => {
+    const permissions = GAME_FRAME_SANDBOX.split(" ");
+    expect(permissions).toContain("allow-scripts");
+    expect(permissions).toContain("allow-same-origin");
+    expect(permissions.some((value) => value.startsWith("allow-popups") || value.startsWith("allow-top-navigation"))).toBe(false);
   });
-
-  it("recommends only playable games and excludes the current title", () => {
-    const related = getRelatedGames("traffic-jam-3d");
-    expect(related).toHaveLength(6);
-    expect(related.every((game) => game.embedUrl !== null)).toBe(true);
-    expect(related.some((game) => game.slug === "traffic-jam-3d")).toBe(false);
-  });
-
-  it("never routes a playable title through the blocked HahaGames frame", () => {
-    expect(PLAYABLE_GAMES.length).toBeGreaterThanOrEqual(43);
-    expect(PLAYABLE_GAMES.every((game) => !game.embedUrl?.includes("hahagames.com"))).toBe(true);
+  it("keeps session history exact, deduplicated, and bounded", () => {
+    for (let index = 0; index < 60; index += 1) recordPlayedGame({ slug: `game-${index}`, title: `Game ${index}`, category: "Arcade", thumbnail: null });
+    recordPlayedGame({ slug: "game-20", title: "Game 20", category: "Arcade", thumbnail: null });
+    expect(getGameHistory()).toHaveLength(48);
+    expect(getGameHistory()[0]?.slug).toBe("game-20");
+    expect(getGameHistory().filter((game) => game.slug === "game-20")).toHaveLength(1);
+    expect(getServerGameHistory()).toHaveLength(0);
   });
 });

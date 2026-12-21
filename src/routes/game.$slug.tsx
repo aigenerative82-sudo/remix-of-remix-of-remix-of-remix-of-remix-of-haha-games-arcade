@@ -25,6 +25,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { gamePageQueryOptions } from "../lib/catalog";
 import type { Game } from "../lib/games";
 import type { CatalogGameSummary } from "../lib/catalog-shared";
+import { toCatalogSummary } from "../lib/catalog-shared";
+import { GAME_FRAME_SANDBOX, isActiveGameEmbed } from "../lib/embed-policy";
+import { recordPlayedGame } from "../lib/game-history";
 import "../styles/pages/player.css";
 
 export const Route = createFileRoute("/game/$slug")({
@@ -34,10 +37,10 @@ export const Route = createFileRoute("/game/$slug")({
   },
   head: ({ loaderData }) => {
     const game = loaderData?.game;
-    const title = game ? `${game.title} — Play Online | HahaGames` : "Game — HahaGames";
+    const title = game ? `${game.title} — Play Online | Fresh Games` : "Game — Fresh Games";
     const description = game?.embedUrl
       ? `Play ${game.title} free in your browser. No download or sign-up required.`
-      : `${game?.title ?? "This game"} is not connected for in-site play yet. Discover other playable games on HahaGames.`;
+      : `${game?.title ?? "This game"} is not connected for in-site play yet. Discover other playable games on Fresh Games.`;
     return {
       meta: [
         { title },
@@ -74,14 +77,12 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
 
   useEffect(() => setReady(true), []);
 
-  const playable = Boolean(game.embedUrl && game.provider);
+  const playable = game.provider === "GameMonetize" && isActiveGameEmbed(game.embedUrl);
 
   const startGame = () => {
-    if (!game.embedUrl || !game.provider) return;
+    if (!playable || !game.embedUrl) return;
     const url = new URL(game.embedUrl);
-    if (game.provider === "GameDistribution") {
-      url.searchParams.set("gd_sdk_referrer_url", window.location.href.split("#")[0] ?? window.location.href);
-    }
+    recordPlayedGame(toCatalogSummary(game));
     setFrameLoaded(false);
     setFrameUrl(url.toString());
     setNotice("Game loading. Use the provider's play button if it appears.");
@@ -121,8 +122,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
   return (
     <div className="game-player-shell">
       <header className="game-player-header">
-        <Link to="/" className="game-player-brand" aria-label="HahaGames home">
-          <img src="/site-assets/326de6485b73d089-a31e0defc0e14d369de826f2f7740193.png" alt="HahaGames" width="99" height="48" fetchPriority="high" />
+        <Link to="/" className="game-player-brand" aria-label="Fresh Games home">
+          <span className="fresh-games-wordmark">Fresh<br />Games</span>
         </Link>
         <span className="game-player-header-copy">Free online games. No downloads.</span>
         <span className="game-player-count"><Sparkles size={15} /> {total.toLocaleString("en-US")} catalog games</span>
@@ -156,10 +157,10 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                 src={frameUrl}
                 title={`${game.title} game`}
                 className="game-player-frame"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-orientation-lock"
+                sandbox={GAME_FRAME_SANDBOX}
                 allow="fullscreen; autoplay; accelerometer; gyroscope; gamepad; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
                 allowFullScreen
-                onLoad={() => { setFrameLoaded(true); setNotice("Game frame loaded. If the provider shows an error, choose another title below."); }}
+                onLoad={() => { setFrameLoaded(true); setNotice("Player opened inside Fresh Games. Press the game’s own play button if shown. External tabs are blocked."); }}
               />
             </>
           ) : (
@@ -180,8 +181,8 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
                   </>
                 ) : (
                   <>
-                    <h2>In-site play isn’t connected yet</h2>
-                    <p>This card now has its own page, but we don’t have a verified embed for this exact game. Choose a playable title below.</p>
+                    <h2>This game is unavailable</h2>
+                    <p>No supported source is available for this exact title. Choose another game below.</p>
                   </>
                 )}
               </div>
@@ -195,7 +196,7 @@ function GamePage({ game, related, total }: { game: Game; related: CatalogGameSu
           <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={18} /> : <Copy size={18} />}{copied ? "Copied" : "Copy link"}</button>
         </div>
         <p className="game-player-notice" role="status" aria-live="polite">{notice}</p>
-        {game.provider === "GameDistribution" && <p className="game-player-notice">This provider may restrict playback on unregistered sites. If it shows “not available here,” choose another game below; we cannot remove that restriction.</p>}
+        <p className="game-player-notice">Games stay in the player above; external windows and page redirects are blocked. A provider outage or restriction cannot be bypassed by Fresh Games.</p>
 
         <section className="game-player-details" aria-labelledby="about-game">
           <div>

@@ -8,6 +8,7 @@ import {
   type GamePageData,
 } from "./catalog-shared";
 import type { Game } from "./games";
+import { isActiveGameEmbed } from "./embed-policy";
 
 async function readStaticJson<T>(pathname: string): Promise<T | null> {
   const request = getRequest();
@@ -32,7 +33,8 @@ export async function readGamePage(slug: string): Promise<GamePageData> {
     readCatalogManifest(),
     readStaticJson<Record<string, Game>>(`/data/games/${gameShardKey(slug)}.json`),
   ]);
-  const game = shard?.[slug] ?? null;
+  const candidate = shard?.[slug];
+  const game = candidate?.provider === "GameMonetize" && isActiveGameEmbed(candidate.embedUrl) ? candidate : null;
   if (!game) {
     const page = await readCatalogPage("all", 2);
     return { game: null, related: (page?.items ?? []).slice(0, 6), total: manifest.total };
